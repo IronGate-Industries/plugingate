@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const CONFIG={API_URL:'https://api.plugins.irongateindustries.com',SIGN_IN_URL:'/signin/',DASHBOARD_URL:'/repo/'};
+const CONFIG={API_URL:'https://plugingate-api.byronvareladiaz.workers.dev/',SIGN_IN_URL:'/signin/',DASHBOARD_URL:'/repo/'};
 const $=id=>document.getElementById(id),clerk=()=>window.Clerk,user=()=>clerk()?.user,identity=()=>user()?.id;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={profile:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',organizations:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 7h1m4 0h1M9 11h1m4 0h1M9 15h1m4 0h1M10 21v-3h4v3"/>',security:'<path d="m12 2 9 4v6c0 6-9 10-9 10S3 18 3 12V6z"/><path d="m8 12 3 3 5-6"/>',emails:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',sessions:'<rect x="3" y="3" width="18" height="13" rx="2"/><path d="M8 21h8M12 16v5"/>',repositories:'<rect x="4" y="3" width="16" height="17" rx="2"/><path d="M4 16h16M8 20v2M9 7h6"/>',appearance:'<circle cx="12" cy="12" r="9"/><path d="M12 3v18"/>',account:'<circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/>'};
