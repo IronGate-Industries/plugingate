@@ -928,7 +928,8 @@
 
         </a>
 
-        <a href="https://irongateindustries.com/signin/index.html"
+        <a id="pg-account"
+           href="/signin/"
            class="signin-btn">
 
             Sign In
@@ -1465,4 +1466,96 @@
 </script>
 
 </body>
+<script
+        defer
+        crossorigin="anonymous"
+        src="https://clerk.irongateindustries.com/npm/@clerk/ui@1/dist/ui.browser.js"
+        type="text/javascript">
+</script>
+
+<script
+        defer
+        crossorigin="anonymous"
+        data-clerk-publishable-key="pk_live_Y2xlcmsuaXJvbmdhdGVpbmR1c3RyaWVzLmNvbSQ"
+        src="https://clerk.irongateindustries.com/npm/@clerk/clerk-js@6/dist/clerk.browser.js"
+        type="text/javascript">
+</script>
+
+<script>
+
+    window.addEventListener('load', async function () {
+
+        try {
+
+            if (!window.Clerk) return;
+
+
+            await window.Clerk.load({
+
+                ui: {
+
+                    ClerkUI: window.__internal_ClerkUICtor
+
+                }
+
+            });
+
+
+            const accountLink =
+
+                document.getElementById('pg-account');
+
+
+            if (!accountLink) return;
+
+
+            function renderAccount() {
+
+                if (!window.Clerk.user) {
+
+                    accountLink.textContent = 'Sign In';
+
+                    accountLink.href = '/signin/';
+
+                    accountLink.onclick = null;
+
+                    return;
+
+                }
+
+
+                accountLink.textContent =
+
+                    window.Clerk.user.fullName || 'Account';
+
+
+                accountLink.href = '/signin/';
+
+
+                accountLink.onclick = function (event) {
+
+                    event.preventDefault();
+
+                    window.Clerk.openUserProfile();
+
+                };
+
+            }
+
+
+            renderAccount();
+
+
+            window.Clerk.addListener(renderAccount);
+
+
+        } catch (error) {
+
+            console.warn('IronGate Accounts unavailable.');
+
+        }
+
+    });
+
+</script>
 </html>
