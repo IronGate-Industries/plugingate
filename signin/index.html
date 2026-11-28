@@ -1,1279 +1,436 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sign In | PlugGate</title>
-
-    <style>
-        :root {
-            --background: #FFFFFF;
-            --foreground: #111827;
-            --primary: #2563EB;
-            --primary-hover: #1D4ED8;
-            --secondary: #64748B;
-            --light-blue: #EFF6FF;
-            --border: #E2E8F0;
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-
-        body {
-            background: var(--background);
-            color: var(--foreground);
-            font-family: -apple-system, BlinkMacSystemFont,
-            "Segoe UI", Roboto, Helvetica,
-            Arial, sans-serif;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-        }
-
-        a {
-            color: inherit;
-            text-decoration: none;
-        }
-
-        button, input {
-            font-family: inherit;
-        }
-
-        /* =====================================
-           NAVIGATION BAR
-           ===================================== */
-
-        header {
-            position: relative;
-            z-index: 100;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 22px 40px;
-            font-size: 14px;
-        }
-
-        .nav-left {
-            display: flex;
-            align-items: center;
-            gap: 42px;
-        }
-
-        .logo {
-            display: flex;
-            align-items: center;
-            gap: 11px;
-        }
-
-        .logo-symbol {
-            width: 39px;
-            height: 39px;
-            background: var(--primary);
-            color: white;
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .logo-text {
-            display: flex;
-            flex-direction: column;
-        }
-
-        .logo-name {
-            color: var(--primary);
-            font-size: 25px;
-            font-weight: 750;
-            letter-spacing: -1.2px;
-            line-height: 1;
-        }
-
-        .logo-company {
-            color: var(--secondary);
-            font-size: 9px;
-            font-weight: 500;
-            margin-top: 5px;
-            letter-spacing: 0.3px;
-        }
-
-        .nav-links {
-            display: flex;
-            align-items: center;
-            gap: 28px;
-        }
-
-        .nav-links a,
-        .nav-right a {
-            color: #475569;
-            transition: color 0.2s;
-        }
-
-        .nav-links a:hover,
-        .nav-right a:hover {
-            color: var(--primary);
-        }
-
-        .nav-right {
-            display: flex;
-            align-items: center;
-            gap: 24px;
-        }
-
-        .icon-btn {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border: none;
-            background: transparent;
-            color: #475569;
-            cursor: pointer;
-        }
-
-        .icon-btn:hover {
-            color: var(--primary);
-        }
-
-        /* =====================================
-           DEVELOPERS DROPDOWN
-           ===================================== */
-
-        .nav-dropdown {
-            position: relative;
-        }
-
-        .nav-dropdown-btn {
-            background: transparent;
-            border: none;
-            color: #475569;
-            font-size: 14px;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .nav-dropdown-btn:hover {
-            color: var(--primary);
-        }
-
-        .chevron {
-            transition: transform 0.2s;
-        }
-
-        .nav-dropdown.open .chevron {
-            transform: rotate(180deg);
-        }
-
-        .dropdown-menu {
-            display: none;
-            position: absolute;
-            top: calc(100% + 16px);
-            left: 0;
-            min-width: 210px;
-            padding: 6px;
-            background: white;
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            box-shadow: 0 12px 35px rgba(15, 23, 42, 0.09);
-        }
-
-        .nav-dropdown.open .dropdown-menu {
-            display: flex;
-            flex-direction: column;
-        }
-
-        .dropdown-menu a {
-            padding: 12px 14px;
-            border-radius: 8px;
-        }
-
-        .dropdown-menu a:hover {
-            background: var(--light-blue);
-            color: var(--primary);
-        }
-
-        /* =====================================
-           MAIN SPLIT SCREEN
-           ===================================== */
-
-        main {
-            flex: 1;
-            width: 100%;
-            max-width: 1440px;
-            margin: 0 auto;
-            padding: 60px 80px;
-
-            display: grid;
-            grid-template-columns: 1.3fr 1px 1fr;
-            align-items: center;
-            gap: 50px;
-        }
-
-        .hero-section {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 30px;
-        }
-
-        .hero-title {
-            font-size: clamp(40px, 4vw, 64px);
-            font-weight: 600;
-            line-height: 1.08;
-            letter-spacing: -2px;
-        }
-
-        .hero-title span {
-            color: var(--primary);
-        }
-
-        .hero-subtitle {
-            color: var(--secondary);
-            font-size: 15px;
-            line-height: 1.6;
-            margin-top: 18px;
-        }
-
-        .programming-art {
-            width: 300px;
-            max-width: 50%;
-            height: auto;
-        }
-
-        .vertical-divider {
-            width: 1px;
-            height: 490px;
-            background: var(--border);
-        }
-
-        /* =====================================
-           AUTHENTICATION SECTION
-           ===================================== */
-
-        .auth-section {
-            width: 100%;
-            max-width: 410px;
-            margin: 0 auto;
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-        }
-
-        .auth-btn {
-            width: 100%;
-            min-height: 54px;
-            padding: 14px 18px;
-            border: 1px solid var(--border);
-            border-radius: 14px;
-            background: white;
-            color: #334155;
-            font-size: 15px;
-            font-weight: 500;
-
-            display: flex;
-            align-items: center;
-            gap: 14px;
-
-            cursor: pointer;
-            transition:
-                    background 0.2s,
-                    border-color 0.2s,
-                    transform 0.1s;
-        }
-
-        .auth-btn:hover {
-            background: var(--light-blue);
-            border-color: #93C5FD;
-        }
-
-        .auth-btn:active {
-            transform: scale(0.99);
-        }
-
-        .auth-btn:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-        }
-
-        .auth-btn svg {
-            flex-shrink: 0;
-        }
-
-        .btn-irongate {
-            background: var(--primary);
-            color: white;
-            border-color: var(--primary);
-        }
-
-        .btn-irongate:hover {
-            background: var(--primary-hover);
-            border-color: var(--primary-hover);
-        }
-
-        .btn-google {
-            background: white;
-            color: #5F6368;
-        }
-
-        .btn-microsoft {
-            background: #F8FAFC;
-        }
-
-        .btn-github {
-            background: #24292F;
-            color: white;
-            border-color: #24292F;
-        }
-
-        .btn-github:hover {
-            background: #353B42;
-            border-color: #353B42;
-        }
-
-        /* =====================================
-           DIVIDER
-           ===================================== */
-
-        .or-divider {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            color: var(--secondary);
-            font-size: 14px;
-            margin: 4px 0;
-        }
-
-        .or-divider::before,
-        .or-divider::after {
-            content: "";
-            flex: 1;
-            height: 1px;
-            background: var(--border);
-        }
-
-        /* =====================================
-           EMAIL FORM
-           ===================================== */
-
-        #email-form {
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-        }
-
-        #email-input {
-            width: 100%;
-            height: 54px;
-            padding: 0 18px;
-            background: #F8FAFC;
-            border: 1px solid var(--border);
-            border-radius: 14px;
-            color: var(--foreground);
-            font-size: 16px;
-            outline: none;
-            transition: border-color 0.2s;
-        }
-
-        #email-input::placeholder {
-            color: #94A3B8;
-        }
-
-        #email-input:focus {
-            border-color: var(--primary);
-            box-shadow: 0 0 0 3px #DBEAFE;
-        }
-
-        .btn-launch {
-            background: var(--primary);
-            color: white;
-            border-color: var(--primary);
-            justify-content: center;
-            font-weight: 600;
-        }
-
-        .btn-launch:hover:not(:disabled) {
-            background: var(--primary-hover);
-            border-color: var(--primary-hover);
-        }
-
-        #auth-status {
-            min-height: 18px;
-            text-align: center;
-            font-size: 13px;
-            color: var(--primary);
-        }
-
-        #auth-status.error {
-            color: #DC2626;
-        }
-
-        .legal-text {
-            text-align: center;
-            font-size: 13px;
-            color: var(--secondary);
-            line-height: 1.7;
-            margin-top: 8px;
-        }
-
-        .legal-text a {
-            color: var(--primary);
-            text-decoration: underline;
-        }
-
-        /* =====================================
-           AUTHENTICATION MODALS
-           ===================================== */
-
-        .modal-backdrop {
-            position: fixed;
-            inset: 0;
-            background: rgba(15, 23, 42, 0.35);
-            backdrop-filter: blur(6px);
-
-            display: flex;
-            align-items: center;
-            justify-content: center;
-
-            z-index: 999;
-            visibility: hidden;
-            opacity: 0;
-            pointer-events: none;
-            padding: 20px;
-            transition: opacity 0.25s ease;
-        }
-
-        .modal-backdrop.active {
-            visibility: visible;
-            opacity: 1;
-            pointer-events: auto;
-        }
-
-        .auth-modal {
-            position: relative;
-            width: 100%;
-            max-width: 410px;
-            background: white;
-            border: 1px solid var(--border);
-            border-radius: 20px;
-            padding: 32px 28px;
-
-            box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18);
-
-            transform: translateY(-48px);
-            opacity: 0;
-
-            transition:
-                    transform 0.32s cubic-bezier(0.16, 1, 0.3, 1),
-                    opacity 0.25s;
-        }
-
-        .modal-backdrop.active .auth-modal {
-            transform: translateY(0);
-            opacity: 1;
-        }
-
-        .modal-close {
-            position: absolute;
-            top: 16px;
-            right: 18px;
-            border: none;
-            background: transparent;
-            color: var(--secondary);
-            font-size: 24px;
-            cursor: pointer;
-        }
-
-        .modal-close:hover {
-            color: var(--primary);
-        }
-
-        .modal-title {
-            font-size: 22px;
-            font-weight: 600;
-            color: var(--foreground);
-            margin-bottom: 8px;
-        }
-
-        .modal-subtitle {
-            color: var(--secondary);
-            font-size: 14px;
-            line-height: 1.5;
-            margin-bottom: 22px;
-        }
-
-        .modal-form {
-            display: flex;
-            flex-direction: column;
-            gap: 14px;
-        }
-
-        .modal-input {
-            width: 100%;
-            height: 48px;
-            padding: 0 16px;
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            background: #F8FAFC;
-            color: var(--foreground);
-            font-size: 15px;
-            outline: none;
-        }
-
-        .modal-input:focus {
-            border-color: var(--primary);
-            box-shadow: 0 0 0 3px #DBEAFE;
-        }
-
-        .modal-input.code-input {
-            text-align: center;
-            letter-spacing: 8px;
-            font-size: 20px;
-            font-weight: 600;
-        }
-
-        .modal-submit {
-            width: 100%;
-            height: 48px;
-            border: none;
-            border-radius: 12px;
-            background: var(--primary);
-            color: white;
-            font-size: 15px;
-            font-weight: 600;
-            cursor: pointer;
-            margin-top: 4px;
-        }
-
-        .modal-submit:hover:not(:disabled) {
-            background: var(--primary-hover);
-        }
-
-        .modal-submit:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-        }
-
-        .modal-error {
-            color: #DC2626;
-            font-size: 13px;
-            text-align: center;
-            min-height: 18px;
-            margin-top: 10px;
-        }
-
-        .hidden-step {
-            display: none !important;
-        }
-
-        /* =====================================
-           FOOTER
-           ===================================== */
-
-        footer {
-            padding: 25px 40px;
-            border-top: 1px solid var(--border);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            color: var(--secondary);
-            font-size: 13px;
-        }
-
-        .footer-links {
-            display: flex;
-            align-items: center;
-            gap: 24px;
-        }
-
-        footer a:hover {
-            color: var(--primary);
-        }
-
-        /* =====================================
-           RESPONSIVE LAYOUT
-           ===================================== */
-
-        @media (max-width: 1150px) {
-            main {
-                padding: 50px 35px;
-                gap: 30px;
-            }
-
-            .nav-left {
-                gap: 24px;
-            }
-
-            .nav-links {
-                gap: 18px;
-            }
-        }
-
-        @media (max-width: 960px) {
-            header {
-                padding: 20px;
-            }
-
-            .nav-links {
-                display: none;
-            }
-
-            main {
-                grid-template-columns: 1fr;
-                padding: 40px 25px;
-                gap: 35px;
-            }
-
-            .hero-section {
-                max-width: 600px;
-                margin: 0 auto;
-            }
-
-            .hero-title {
-                font-size: 42px;
-            }
-
-            .vertical-divider {
-                width: 100%;
-                max-width: 410px;
-                height: 1px;
-                margin: 0 auto;
-            }
-
-            footer {
-                flex-direction: column;
-                gap: 15px;
-                text-align: center;
-            }
-        }
-
-        @media (max-width: 480px) {
-            .hero-section {
-                flex-direction: column;
-                text-align: center;
-            }
-
-            .programming-art {
-                width: 220px;
-                max-width: 80%;
-            }
-
-            .company-link {
-                display: none;
-            }
-
-            .footer-links {
-                flex-wrap: wrap;
-                justify-content: center;
-            }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            * {
-                transition: none !important;
-            }
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In | PlugGate</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: #000000;
+      color: #FFFFFF;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* --- Top Navigation Bar --- */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 40px;
+      font-size: 14px;
+    }
+    .nav-left { display: flex; align-items: center; gap: 36px; }
+    .logo img { height: 36px; width: auto; display: block; }
+    .nav-links { display: flex; align-items: center; gap: 28px; }
+    .nav-links a {
+      color: #D1D1D1;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: #FFFFFF; }
+
+    /* --- Dropdown Menu for "Systems" --- */
+    .nav-dropdown { position: relative; display: inline-block; }
+    .nav-dropdown-btn {
+      background: none;
+      border: none;
+      color: #D1D1D1;
+      font-family: inherit;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 0;
+      transition: color 0.2s;
+    }
+    .nav-dropdown-btn:hover,
+    .nav-dropdown.open .nav-dropdown-btn { color: #FFFFFF; }
+    .nav-dropdown-btn .chevron { transition: transform 0.2s ease; display: inline-block; }
+    .nav-dropdown.open .chevron { transform: rotate(180deg); }
+    .dropdown-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 12px);
+      left: 0;
+      min-width: 170px;
+      background-color: #111111;
+      border: 1px solid #2E2E2E;
+      border-radius: 12px;
+      padding: 6px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.75);
+      z-index: 100;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .nav-dropdown.open .dropdown-menu { display: flex; }
+    .dropdown-menu a {
+      color: #D1D1D1;
+      text-decoration: none;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      display: block;
+      transition: background-color 0.15s, color 0.15s;
+    }
+    .dropdown-menu a:hover { background-color: #1F1F1F; color: #FFFFFF; }
+
+    .nav-right { display: flex; align-items: center; gap: 24px; }
+    .nav-right a,
+    .icon-btn {
+      color: #D1D1D1;
+      text-decoration: none;
+      background: none;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      transition: color 0.2s;
+    }
+    .nav-right a:hover,
+    .icon-btn:hover { color: #FFFFFF; }
+
+    /* --- Main Split Layout --- */
+    main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 60px;
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+      gap: 56px;
+    }
+    .hero-section {
+      display: flex;
+      align-items: center;
+      gap: 36px;
+      flex: 1;
+      justify-content: flex-end;
+    }
+    .hero-title {
+      font-size: 56px;
+      font-weight: 500;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+    .rocket-art { width: 280px; height: auto; display: block; flex-shrink: 0; }
+    .vertical-divider { width: 1px; height: 410px; background-color: #4A4A4A; flex-shrink: 0; }
+
+    /* Right Auth Form Column */
+    .auth-section {
+      width: 100%;
+      max-width: 390px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .auth-btn {
+      width: 100%;
+      height: 50px;
+      border-radius: 14px;
+      font-size: 16px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      padding: 0 18px;
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .auth-btn:active { transform: scale(0.99); }
+    .auth-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-google { background-color: #FFFFFF; color: #5F6368; border: none; gap: 14px; }
+    .btn-google:hover { background-color: #F1F3F4; }
+    .btn-microsoft { background-color: #1F1F1F; color: #FFFFFF; border: 1px solid #3A3A3A; gap: 14px; }
+    .btn-microsoft:hover { background-color: #2B2B2B; border-color: #555555; }
+    .btn-github { background-color: #24292F; color: #FFFFFF; border: 1px solid #3A3A3A; gap: 14px; }
+    .btn-github:hover { background-color: #32383F; border-color: #555555; }
+
+    .or-divider {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      color: #A0A0A0;
+      font-size: 14px;
+      margin: 4px 0;
+    }
+    .or-divider::before,
+    .or-divider::after { content: ""; flex: 1; height: 1px; background-color: #4A4A4A; }
+
+    #email-form { display: flex; flex-direction: column; gap: 16px; }
+    #email-input {
+      width: 100%;
+      height: 50px;
+      background-color: #161616;
+      border: 1px solid #3A3A3A;
+      border-radius: 14px;
+      padding: 0 18px;
+      color: #FFFFFF;
+      font-size: 16px;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+    #email-input::placeholder { color: #7A7A7A; opacity: 1; }
+    #email-input:focus { border-color: #FFFFFF; }
+
+    .btn-launch { background-color: #555555; color: #FFFFFF; border: none; justify-content: center; font-weight: 500; }
+    .btn-launch:hover:not(:disabled) { background-color: #686868; }
+
+    #auth-status { font-size: 13px; color: #A3E635; text-align: center; min-height: 18px; }
+    #auth-status.error { color: #F87171; }
+
+    .legal-text { font-size: 13px; color: #CCCCCC; text-align: center; line-height: 1.45; margin-top: 6px; }
+    .legal-text a { color: #FFFFFF; text-decoration: underline; }
+
+    @media (max-width: 960px) {
+      header { padding: 16px 20px; }
+      .nav-links { display: none; }
+      main { flex-direction: column; padding: 30px 24px; gap: 32px; }
+      .hero-section { flex-direction: column; text-align: center; }
+      .hero-title { font-size: 40px; }
+      .rocket-art { width: 210px; }
+      .vertical-divider { width: 100%; max-width: 390px; height: 1px; }
+    }
+
+    /* --- Slide-Down Auth Modal Overlay --- */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      padding: 20px;
+    }
+    .modal-backdrop.active { opacity: 1; pointer-events: auto; }
+
+    .auth-modal {
+      background-color: #0F0F0F;
+      border: 1px solid #2E2E2E;
+      border-radius: 20px;
+      width: 100%;
+      max-width: 410px;
+      padding: 32px 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.9);
+      position: relative;
+      transform: translateY(-48px);
+      opacity: 0;
+      transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+    }
+    .modal-backdrop.active .auth-modal { transform: translateY(0); opacity: 1; }
+
+    .modal-close {
+      position: absolute;
+      top: 16px;
+      right: 18px;
+      background: none;
+      border: none;
+      color: #888888;
+      font-size: 22px;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .modal-close:hover { color: #FFFFFF; }
+    .modal-title { font-size: 22px; font-weight: 500; margin-bottom: 8px; color: #FFFFFF; }
+    .modal-subtitle { font-size: 14px; color: #9A9A9A; line-height: 1.45; margin-bottom: 22px; }
+    .modal-form { display: flex; flex-direction: column; gap: 14px; }
+    .modal-input {
+      width: 100%;
+      height: 48px;
+      background-color: #181818;
+      border: 1px solid #363636;
+      border-radius: 12px;
+      padding: 0 16px;
+      color: #FFFFFF;
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .modal-input:focus { border-color: #FFFFFF; }
+    .modal-input.code-input { text-align: center; letter-spacing: 8px; font-size: 20px; font-weight: 600; }
+    .modal-submit {
+      width: 100%;
+      height: 48px;
+      border-radius: 12px;
+      border: none;
+      background-color: #FFFFFF;
+      color: #000000;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 4px;
+      transition: background-color 0.2s;
+    }
+    .modal-submit:hover:not(:disabled) { background-color: #E5E5E5; }
+    .modal-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+    .modal-error { font-size: 13px; color: #F87171; text-align: center; min-height: 18px; margin-top: 6px; }
+    .hidden-step { display: none !important; }
+  
+    /* PlugGate palette and wordmark */
+    body { background:#fff; color:#111827; }
+    header { padding:22px 40px; }
+    .pg-logo { display:flex; align-items:center; gap:11px; text-decoration:none; }
+    .pg-symbol { width:39px;height:39px;border-radius:10px;background:#2563EB;color:white;display:grid;place-items:center; }
+    .pg-logo strong { display:block;color:#2563EB;font-size:25px;letter-spacing:-1.2px;line-height:1; }
+    .pg-logo small { display:block;color:#64748B;font-size:9px;margin-top:5px; }
+    .nav-links a,.nav-right a { color:#475569; }
+    .nav-links a:hover,.nav-right a:hover { color:#2563EB; }
+    .hero-title { font-weight:600; }
+    .vertical-divider,.or-divider::before,.or-divider::after { background:#E2E8F0; }
+    .or-divider,.legal-text { color:#64748B; }
+    .legal-text a { color:#2563EB; }
+    .iron-account { justify-content:center;background:#2563EB;color:white;text-decoration:none;border:1px solid #2563EB; }
+    .iron-account:hover,.btn-launch:hover:not(:disabled),.modal-submit:hover:not(:disabled) { background:#1D4ED8;color:white; }
+    .btn-google,.btn-microsoft { background:#fff;color:#334155;border:1px solid #E2E8F0; }
+    .btn-google:hover,.btn-microsoft:hover { background:#EFF6FF;border-color:#93C5FD; }
+    #email-input,.modal-input { background:#F8FAFC;color:#111827;border:1px solid #CBD5E1; }
+    #email-input:focus,.modal-input:focus { border-color:#2563EB; }
+    .btn-launch,.modal-submit { background:#2563EB;color:white; }
+    #auth-status { color:#2563EB; } #auth-status.error,.modal-error { color:#B91C1C; }
+    .modal-backdrop { background:rgba(15,23,42,.35);visibility:hidden; }
+    .modal-backdrop.active { visibility:visible; }
+    .auth-modal { background:white;border:1px solid #E2E8F0;box-shadow:0 24px 60px rgba(15,23,42,.18); }
+    .modal-title { color:#111827; } .modal-subtitle,.modal-close { color:#64748B; } .modal-close:hover { color:#2563EB; }
+    @media(max-width:960px){header{padding:16px 20px;} .nav-right a:first-child{display:none;} }
+    @media(max-width:400px){.iron-account{font-size:14px;} }
+ .dev-menu{position:relative}.dev-menu summary{cursor:pointer;color:#475569}.dev-menu div{position:absolute;top:calc(100% + 12px);left:0;min-width:210px;background:white;border:1px solid #e2e8f0;border-radius:12px;padding:6px;box-shadow:0 12px 30px #0f172a15;z-index:30}.dev-menu a{display:block;padding:10px;border-radius:8px}.dev-menu a:hover{background:#eff6ff}</style>
 </head>
-
 <body>
 
-<!-- =====================================
-     TOP NAVIGATION
-     ===================================== -->
-
+<!-- Top Navigation -->
 <header>
-
-    <div class="nav-left">
-
-        <a href="/" class="logo">
-
-            <div class="logo-symbol">
-
-                <svg width="25" height="25"
-                     viewBox="0 0 24 24"
-                     fill="none"
-                     stroke="currentColor"
-                     stroke-width="1.8"
-                     stroke-linejoin="round">
-
-                    <path d="M12 2 3 7v10l9 5 9-5V7L12 2Z"/>
-                    <path d="m3 7 9 5 9-5"/>
-                    <path d="M12 12v10"/>
-
-                </svg>
-
-            </div>
-
-            <div class="logo-text">
-
-                <span class="logo-name">PlugGate</span>
-
-                <span class="logo-company">
-                    by IronGate Industries
-                </span>
-
-            </div>
-
-        </a>
-
-        <nav class="nav-links">
-
-            <a href="/#development">Plugins</a>
-
-            <a href="/#development">Repositories</a>
-
-            <div class="nav-dropdown" id="developers-dropdown">
-
-                <button
-                        type="button"
-                        class="nav-dropdown-btn"
-                        id="developers-btn"
-                        aria-expanded="false"
-                >
-
-                    Developers
-
-                    <span class="chevron">&#8964;</span>
-
-                </button>
-
-                <div class="dropdown-menu">
-
-                    <a href="/#development">Developer Program</a>
-
-                    <a href="/#development">Founding Developers</a>
-
-                    <a href="/#development">Plugin SDK</a>
-
-                    <a href="/#development">Publishing Guidelines</a>
-
-                </div>
-
-            </div>
-
-            <a href="/#development">Documentation</a>
-
-        </nav>
-
-    </div>
-
-
-    <div class="nav-right">
-
-        <a href="/#development"
-           class="icon-btn"
-           aria-label="Search availability">
-
-            <svg width="19" height="19"
-                 viewBox="0 0 24 24"
-                 fill="none"
-                 stroke="currentColor"
-                 stroke-width="1.8">
-
-                <circle cx="11" cy="11" r="8"/>
-                <path d="m21 21-4.4-4.4"/>
-
-            </svg>
-
-        </a>
-
-        <a href="https://irongateindustries.com"
-           class="company-link">
-
-            IronGate Industries
-
-        </a>
-
-        <a href="/signin/">Sign In</a>
-
-    </div>
-
+  <div class="nav-left">
+    <a href="/" class="pg-logo"><span class="pg-symbol"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2 3 7v10l9 5 9-5V7L12 2Z M3 7l9 5 9-5 M12 12v10"/></svg></span><span><strong>PlugGate</strong><small>by IronGate Industries</small></span></a>
+    <nav class="nav-links"><a href="/#development">Plugins</a><a href="/repo/">Repositories</a><details class="dev-menu"><summary>Developers</summary><div><a href="/devprogram/">Developer Program</a><a href="/foundingdevs/">Founding Developers</a><a href="/plugsdk/">Plugin SDK</a><a href="/pubguidelines/">Publishing Guidelines</a></div></details><a href="/plugsdk/">Documentation</a></nav>
+  </div>
+  <div class="nav-right"><a href="https://irongateindustries.com">IronGate Industries</a><a href="/signin/">Sign In</a></div>
 </header>
 
-
-<!-- =====================================
-     MAIN CONTENT
-     ===================================== -->
-
+<!-- Main Content -->
 <main>
-
-    <section class="hero-section">
-
-        <div>
-
-            <h1 class="hero-title">
-
-                Ready to<br>
-                <span>Build?</span>
-
-            </h1>
-
-            <p class="hero-subtitle">
-
-                Create. Collaborate. Extend.
-
-            </p>
-
-        </div>
-
-
-        <!-- Programming Illustration -->
-
-        <svg class="programming-art"
-             viewBox="0 0 320 280"
-             xmlns="http://www.w3.org/2000/svg"
-             aria-hidden="true">
-
-            <rect x="10" y="10"
-                  width="300" height="260"
-                  rx="24"
-                  fill="#EFF6FF"/>
-
-            <rect x="28" y="35"
-                  width="245" height="175"
-                  rx="12"
-                  fill="#FFFFFF"
-                  stroke="#93C5FD"
-                  stroke-width="2"/>
-
-            <path d="M28 65H273"
-                  stroke="#DBEAFE"
-                  stroke-width="2"/>
-
-            <circle cx="43" cy="50" r="4" fill="#93C5FD"/>
-            <circle cx="56" cy="50" r="4" fill="#93C5FD"/>
-            <circle cx="69" cy="50" r="4" fill="#93C5FD"/>
-
-            <g fill="none"
-               stroke="#2563EB"
-               stroke-width="5"
-               stroke-linecap="round"
-               stroke-linejoin="round">
-
-                <path d="M108 92L82 117L108 142"/>
-                <path d="M193 92L219 117L193 142"/>
-                <path d="M163 85L138 149"/>
-
-            </g>
-
-            <g stroke="#BFDBFE"
-               stroke-width="5"
-               stroke-linecap="round">
-
-                <path d="M65 174H145"/>
-                <path d="M65 188H115"/>
-
-            </g>
-
-            <g fill="none"
-               stroke="#2563EB"
-               stroke-width="3"
-               stroke-linecap="round">
-
-                <path d="M125 210V232"/>
-                <path d="M178 210V232"/>
-                <path d="M105 232H198"/>
-
-            </g>
-
-            <rect x="207" y="172"
-                  width="89" height="82"
-                  rx="16"
-                  fill="#2563EB"/>
-
-            <g fill="none"
-               stroke="#FFFFFF"
-               stroke-width="2.5"
-               stroke-linejoin="round">
-
-                <path d="M251 183L225 197V225L251 240L277 225V197Z"/>
-                <path d="M225 197L251 212L277 197"/>
-                <path d="M251 212V240"/>
-
-            </g>
-
-        </svg>
-
-    </section>
-
-
-    <div class="vertical-divider"></div>
-
-
-    <!-- =====================================
-         AUTHENTICATION BUTTONS
-         ===================================== -->
-
-    <section class="auth-section">
-
-        <!-- IronGate Account -->
-
-        <a
-                href="https://irongateindustries.com/signin/index.html?app=pluggate"
-                class="auth-btn btn-irongate"
-        >
-
-            <svg width="22" height="22"
-                 viewBox="0 0 24 24"
-                 fill="none"
-                 stroke="currentColor"
-                 stroke-width="1.8">
-
-                <circle cx="12" cy="8" r="4"/>
-                <path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/>
-
-            </svg>
-
-            <span>Sign in with an IronGate Account</span>
-
-        </a>
-
-
-        <div class="or-divider">or</div>
-
-
-        <!-- Google -->
-
-        <button id="google-btn"
-                type="button"
-                class="auth-btn btn-google"
-                disabled>
-
-            <svg width="22" height="22" viewBox="0 0 48 48">
-
-                <path fill="#EA4335"
-                      d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-
-                <path fill="#4285F4"
-                      d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
-
-                <path fill="#FBBC05"
-                      d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
-
-                <path fill="#34A853"
-                      d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
-
-            </svg>
-
-            <span>Continue with Google</span>
-
-        </button>
-
-
-        <!-- Microsoft -->
-
-        <button id="microsoft-btn"
-                type="button"
-                class="auth-btn btn-microsoft"
-                disabled>
-
-            <svg width="21" height="21" viewBox="0 0 21 21">
-
-                <rect x="1" y="1" width="9" height="9" fill="#F25022"/>
-                <rect x="1" y="11" width="9" height="9" fill="#00A4EF"/>
-                <rect x="11" y="1" width="9" height="9" fill="#7FBA00"/>
-                <rect x="11" y="11" width="9" height="9" fill="#FFB900"/>
-
-            </svg>
-
-            <span>Continue with Microsoft</span>
-
-        </button>
-
-
-        <!-- GitHub -->
-
-        <button id="github-btn"
-                type="button"
-                class="auth-btn btn-github"
-                disabled>
-
-            <svg width="22" height="22"
-                 viewBox="0 0 24 24"
-                 fill="currentColor">
-
-                <path fill-rule="evenodd"
-                      clip-rule="evenodd"
-                      d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
-
-            </svg>
-
-            <span>Continue with GitHub</span>
-
-        </button>
-
-
-        <div class="or-divider">or</div>
-
-
-        <!-- Email -->
-
-        <form id="email-form">
-
-            <input
-                    type="email"
-                    id="email-input"
-                    placeholder="Type your email"
-                    aria-label="Email address"
-                    autocomplete="email"
-                    required
-            />
-
-            <button
-                    type="submit"
-                    id="launch-btn"
-                    class="auth-btn btn-launch"
-                    disabled
-            >
-
-                Continue
-
-            </button>
-
-        </form>
-
-
-        <p id="auth-status" role="status"></p>
-
-
-        <p class="legal-text">
-
-            By signing in or creating an account,
-            you agree to our<br>
-
-            <a href="https://irongateindustries.com/terms.html">
-                Terms of Service
-            </a>
-
-            and
-
-            <a href="https://irongateindustries.com/privacy.html">
-                Privacy Policy.
-            </a>
-
-        </p>
-
-    </section>
-
+  <section class="hero-section">
+    <h1 class="hero-title">Ready to<br><span style="color:#2563EB">Build?</span></h1>
+    <svg class="rocket-art" viewBox="0 0 320 280" aria-hidden="true"><rect x="10" y="10" width="300" height="260" rx="24" fill="#EFF6FF"/><rect x="28" y="35" width="245" height="175" rx="12" fill="white" stroke="#93C5FD" stroke-width="2"/><path d="M28 65H273" stroke="#DBEAFE" stroke-width="2"/><g fill="#93C5FD"><circle cx="43" cy="50" r="4"/><circle cx="56" cy="50" r="4"/><circle cx="69" cy="50" r="4"/></g><g fill="none" stroke="#2563EB" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M108 92L82 117L108 142 M193 92L219 117L193 142 M163 85L138 149"/><path d="M125 210V232 M178 210V232 M105 232H198" stroke-width="3"/></g><rect x="207" y="172" width="89" height="82" rx="16" fill="#2563EB"/><path d="M251 183L225 197V225L251 240L277 225V197Z M225 197L251 212L277 197 M251 212V240" fill="none" stroke="white" stroke-width="2.5"/></svg>
+  </section>
+
+  <div class="vertical-divider"></div>
+
+  <section class="auth-section">
+    <a class="auth-btn iron-account" href="https://irongateindustries.com/signin/index.html?app=pluggate">Sign in with an IronGate Account</a>
+    <div class="or-divider">or</div>
+    <button id="google-btn" type="button" class="auth-btn btn-google">
+      <svg width="22" height="22" viewBox="0 0 48 48">
+        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+        <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+      </svg>
+      <span>Continue with Google</span>
+    </button>
+
+    <button id="microsoft-btn" type="button" class="auth-btn btn-microsoft">
+      <svg width="21" height="21" viewBox="0 0 21 21">
+        <rect x="1" y="1" width="9" height="9" fill="#f25022"/>
+        <rect x="1" y="11" width="9" height="9" fill="#00a4ef"/>
+        <rect x="11" y="1" width="9" height="9" fill="#7fba00"/>
+        <rect x="11" y="11" width="9" height="9" fill="#ffb900"/>
+      </svg>
+      <span>Continue with Microsoft</span>
+    </button>
+
+    <button id="github-btn" type="button" class="auth-btn btn-github">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor">
+        <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+      </svg>
+      <span>Continue with GitHub</span>
+    </button>
+
+    <div class="or-divider">or</div>
+
+    <form id="email-form">
+      <input type="email" id="email-input" placeholder="Type your email" required autocomplete="email" />
+      <button type="submit" id="launch-btn" class="auth-btn btn-launch">Continue</button>
+    </form>
+
+    <p id="auth-status" role="status"></p>
+
+    <p class="legal-text">
+      By signing in, or signing up, you agree to our<br>
+      <a href="https://irongateindustries.com/terms.html">Terms of service</a> and <a href="https://irongateindustries.com/privacy.html">Privacy policy.</a>
+    </p>
+  </section>
 </main>
 
-
-<!-- =====================================
-     AUTHENTICATION MODALS
-     ===================================== -->
-
+<!-- Auth modal (all three steps) -->
 <div class="modal-backdrop" id="auth-modal-backdrop">
+  <div class="auth-modal" role="dialog" aria-modal="true">
+    <button type="button" class="modal-close" id="modal-close-btn" aria-label="Close">&times;</button>
 
-    <div class="auth-modal"
-         role="dialog"
-         aria-modal="true"
-         aria-label="Account authentication">
-
-        <button
-                type="button"
-                class="modal-close"
-                id="modal-close-btn"
-                aria-label="Close"
-        >
-
-            &times;
-
-        </button>
-
-
-        <!-- Email Verification -->
-
-        <div id="step-verify-code" class="hidden-step">
-
-            <h2 class="modal-title">Check your email</h2>
-
-            <p class="modal-subtitle" id="verify-subtitle"></p>
-
-            <form id="code-form" class="modal-form">
-
-                <input
-                        type="text"
-                        id="otp-input"
-                        class="modal-input code-input"
-                        inputmode="numeric"
-                        autocomplete="one-time-code"
-                        aria-label="Verification code"
-                        maxlength="6"
-                        pattern="[0-9]{6}"
-                        placeholder="000000"
-                        required
-                />
-
-                <button type="submit" class="modal-submit">
-
-                    Verify
-
-                </button>
-
-            </form>
-
-        </div>
-
-
-        <!-- Create New Account -->
-
-        <div id="step-complete-signup" class="hidden-step">
-
-            <h2 class="modal-title">
-
-                Finish creating your account
-
-            </h2>
-
-            <p class="modal-subtitle">
-
-                Tell us your name and choose a password.
-
-            </p>
-
-            <form id="signup-details-form" class="modal-form">
-
-                <input
-                        type="text"
-                        id="fullname-input"
-                        class="modal-input"
-                        placeholder="Full name"
-                        autocomplete="name"
-                        aria-label="Full name"
-                        required
-                />
-
-                <input
-                        type="password"
-                        id="new-password-input"
-                        class="modal-input"
-                        placeholder="Password"
-                        autocomplete="new-password"
-                        aria-label="New password"
-                        required
-                />
-
-                <input
-                        type="password"
-                        id="confirm-password-input"
-                        class="modal-input"
-                        placeholder="Confirm password"
-                        autocomplete="new-password"
-                        aria-label="Confirm password"
-                        required
-                />
-
-                <button type="submit" class="modal-submit">
-
-                    Create account
-
-                </button>
-
-            </form>
-
-        </div>
-
-
-        <!-- Existing Account -->
-
-        <div id="step-existing-password" class="hidden-step">
-
-            <h2 class="modal-title" id="welcome-back-title">
-
-                Welcome back
-
-            </h2>
-
-            <p class="modal-subtitle" id="welcome-back-subtitle"></p>
-
-            <form id="existing-password-form" class="modal-form">
-
-                <input
-                        type="email"
-                        id="existing-username"
-                        autocomplete="username"
-                        tabindex="-1"
-                        aria-hidden="true"
-                        style="position:absolute;opacity:0;height:0;width:0;pointer-events:none;"
-                />
-
-                <input
-                        type="password"
-                        id="existing-password-input"
-                        class="modal-input"
-                        placeholder="Password"
-                        autocomplete="current-password"
-                        aria-label="Password"
-                        required
-                />
-
-                <button type="submit" class="modal-submit">
-
-                    Sign in
-
-                </button>
-
-            </form>
-
-        </div>
-
-
-        <p class="modal-error"
-           id="modal-error-text"
-           role="status"></p>
-
+    <!-- New user: verify email code -->
+    <div id="step-verify-code" class="hidden-step">
+      <h2 class="modal-title">Check your email</h2>
+      <p class="modal-subtitle" id="verify-subtitle"></p>
+      <form id="code-form" class="modal-form">
+        <input type="text" id="otp-input" class="modal-input code-input" inputmode="numeric"
+               autocomplete="one-time-code" maxlength="6" placeholder="000000" required />
+        <button type="submit" class="modal-submit">Verify</button>
+      </form>
     </div>
 
+    <!-- New user: name + password -->
+    <div id="step-complete-signup" class="hidden-step">
+      <h2 class="modal-title">Finish creating your account</h2>
+      <p class="modal-subtitle">Tell us your name and choose a password.</p>
+      <form id="signup-details-form" class="modal-form">
+        <input type="text" id="fullname-input" class="modal-input" placeholder="Full name" autocomplete="name" required />
+        <input type="password" id="new-password-input" class="modal-input" placeholder="Password" autocomplete="new-password" required />
+        <input type="password" id="confirm-password-input" class="modal-input" placeholder="Confirm password" autocomplete="new-password" required />
+        <button type="submit" class="modal-submit">Create account</button>
+      </form>
+    </div>
+
+    <!-- Existing user: password -->
+    <div id="step-existing-password" class="hidden-step">
+      <h2 class="modal-title" id="welcome-back-title">Welcome back</h2>
+      <p class="modal-subtitle" id="welcome-back-subtitle"></p>
+      <form id="existing-password-form" class="modal-form">
+        <!-- Hidden username field so the browser knows which saved password to autofill -->
+        <input type="email" id="existing-username" autocomplete="username" tabindex="-1" aria-hidden="true"
+               style="position:absolute;opacity:0;height:0;width:0;pointer-events:none;" />
+        <input type="password" id="existing-password-input" class="modal-input" placeholder="Password" autocomplete="current-password" required />
+        <button type="submit" class="modal-submit">Sign in</button>
+      </form>
+    </div>
+
+    <p class="modal-error" id="modal-error-text"></p>
+  </div>
 </div>
 
-
-<!-- =====================================
-     FOOTER
-     ===================================== -->
-
-<footer>
-
-    <span>
-
-        &copy; 2026 IronGate Industries LLC.
-        All rights reserved.
-
-    </span>
-
-    <div class="footer-links">
-
-        <a href="https://irongateindustries.com">
-            IronGate Industries
-        </a>
-
-        <a href="https://irongateindustries.com/terms.html">
-            Terms of Service
-        </a>
-
-        <a href="https://irongateindustries.com/privacy.html">
-            Privacy Policy
-        </a>
-
-    </div>
-
-</footer>
-
-
-<!-- =====================================
-     CLERK AUTHENTICATION
-     ===================================== -->
-
+<!-- Clerk needs TWO scripts: the UI bundle AND clerk-js itself -->
 <script
         defer
         crossorigin="anonymous"
         src="https://clerk.irongateindustries.com/npm/@clerk/ui@1/dist/ui.browser.js"
         type="text/javascript">
 </script>
-
 <script
         defer
         crossorigin="anonymous"
@@ -1282,901 +439,239 @@
         type="text/javascript">
 </script>
 
-
 <script>
+  (function () {
+    const $ = (id) => document.getElementById(id);
 
-    (function () {
+    // Until Clerk is ready, don't let the form do a native page-reload submit
+    $('email-form').addEventListener('submit', (e) => e.preventDefault());
+    const controls = ['google-btn','microsoft-btn','github-btn','launch-btn'];
+    controls.forEach(id => $(id).disabled = true);
+    ['code-form','signup-details-form','existing-password-form'].forEach(id => $(id).addEventListener('submit', e => e.preventDefault()));
 
-        /* =====================================
-           CONFIGURATION
-           ===================================== */
+    // ---- Clerk auth ----
+    window.addEventListener('load', async function () {
+      const statusEl = $('auth-status');
+      const backdrop = $('auth-modal-backdrop');
+      const modalError = $('modal-error-text');
+      const launchBtn = $('launch-btn');
 
-        const CONFIG = {
+      const steps = {
+        verify: $('step-verify-code'),
+        signup: $('step-complete-signup'),
+        password: $('step-existing-password')
+      };
 
-            homeUrl:
-                'https://plugins.irongateindustries.com/',
+      const setStatus = (msg, isError) => {
+        statusEl.textContent = msg || '';
+        statusEl.classList.toggle('error', !!isError);
+      };
+      const errMsg = (err, fallback) =>
+              (err && err.errors && err.errors[0] && (err.errors[0].longMessage || err.errors[0].message)) || fallback;
 
-            callbackUrl:
-                'https://plugins.irongateindustries.com/sso-callback.html',
+      // Wait up to 5s for the async Clerk script to attach window.Clerk
+      let attempts = 0;
+      while (!window.Clerk && attempts < 50) {
+        await new Promise((r) => setTimeout(r, 100));
+        attempts++;
+      }
+      if (!window.Clerk) {
+        setStatus('Could not load Clerk. Check the script tags, your connection, and that this domain is allowed.', true);
+        return;
+      }
 
-            centralSignInUrl:
-                'https://irongateindustries.com/signin/index.html?app=pluggate'
+      const clerk = window.Clerk;
+      try {
+        await clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } });
+      } catch (err) {
+        setStatus('Clerk load failed: ' + (err.message || err), true);
+        return;
+      }
 
+      // Already signed in -> go home
+      if (clerk.user) {
+        window.location.replace('/repo/');
+        return;
+      }
+
+      controls.forEach(id => $(id).disabled = false);
+      let activeSignIn = null;
+      let activeSignUp = null;
+
+      function openStep(name) {
+        modalError.textContent = '';
+        Object.values(steps).forEach((el) => el.classList.add('hidden-step'));
+        steps[name].classList.remove('hidden-step');
+        backdrop.classList.add('active');
+      }
+      function closeModal() { backdrop.classList.remove('active'); }
+
+      $('modal-close-btn').addEventListener('click', closeModal);
+      backdrop.addEventListener('click', (e) => { if (e.target === backdrop) closeModal(); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+      // Disable a form's submit button while a request is in flight
+      async function withBusy(form, fn) {
+        const btn = form.querySelector('button[type="submit"]');
+        if (btn) btn.disabled = true;
+        try { await fn(); } finally { if (btn) btn.disabled = false; }
+      }
+
+      async function finishLogin(sessionId) {
+        await clerk.setActive({ session: sessionId });
+        closeModal();
+        window.location.replace('/repo/');
+      }
+
+      // ---- OAuth buttons ----
+      function oauth(strategy) {
+        return async () => {
+          setStatus('');
+          try {
+            await clerk.client.signIn.authenticateWithRedirect({
+              strategy,
+              redirectUrl: '/sso-callback.html',
+              redirectUrlComplete: '/repo/'
+            });
+          } catch (err) {
+            setStatus(errMsg(err, 'Could not start sign-in.'), true);
+          }
         };
+      }
+      $('google-btn').addEventListener('click', oauth('oauth_google'));
+      $('microsoft-btn').addEventListener('click', oauth('oauth_microsoft'));
+      $('github-btn').addEventListener('click', oauth('oauth_github'));
 
+      // ---- STEP 1: email -> existing user (password) or new user (email code) ----
+      $('email-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const email = $('email-input').value.trim();
+        setStatus('Checking account...');
+        launchBtn.disabled = true;
 
-        const $ = (id) => document.getElementById(id);
-
-
-        /* =====================================
-           DEVELOPERS DROPDOWN
-           ===================================== */
-
-        const dropdown = $('developers-dropdown');
-        const dropdownBtn = $('developers-btn');
-
-        function closeDropdown() {
-
-            dropdown.classList.remove('open');
-
-            dropdownBtn.setAttribute(
-                'aria-expanded',
-                'false'
-            );
-
-        }
-
-        dropdownBtn.addEventListener('click', (event) => {
-
-            event.stopPropagation();
-
-            const isOpen = dropdown.classList.toggle('open');
-
-            dropdownBtn.setAttribute(
-                'aria-expanded',
-                String(isOpen)
-            );
-
-        });
-
-        document.addEventListener('click', (event) => {
-
-            if (!dropdown.contains(event.target)) {
-                closeDropdown();
+        try {
+          // Does an account exist for this email?
+          let existing = true;
+          try {
+            activeSignIn = await clerk.client.signIn.create({ identifier: email });
+          } catch (err) {
+            // Only treat "not found" as "new user". Any other error (rate limit,
+            // network, etc.) is shown as an error instead of starting a sign-up.
+            if (err && err.errors && err.errors[0] && err.errors[0].code === 'form_identifier_not_found') {
+              existing = false;
+            } else {
+              throw err;
             }
+          }
 
-        });
-
-
-        /* Prevent native form submission */
-
-        [
-            'email-form',
-            'code-form',
-            'signup-details-form',
-            'existing-password-form'
-        ].forEach(id => {
-
-            $(id).addEventListener('submit', event => {
-
-                event.preventDefault();
-
-            });
-
-        });
-
-
-        /* =====================================
-           INITIALIZE CLERK
-           ===================================== */
-
-        window.addEventListener('load', async function () {
-
-            const statusEl = $('auth-status');
-            const backdrop = $('auth-modal-backdrop');
-            const modalError = $('modal-error-text');
-
-            const controlIds = [
-                'google-btn',
-                'microsoft-btn',
-                'github-btn',
-                'launch-btn'
-            ];
-
-            const steps = {
-
-                verify: $('step-verify-code'),
-
-                signup: $('step-complete-signup'),
-
-                password: $('step-existing-password')
-
-            };
-
-
-            function setStatus(message, isError = false) {
-
-                statusEl.textContent = message || '';
-
-                statusEl.classList.toggle(
-                    'error',
-                    isError
-                );
-
+          if (existing) {
+            const hasPassword = (activeSignIn.supportedFirstFactors || []).some((f) => f.strategy === 'password');
+            if (!hasPassword) {
+              setStatus('This account has no password. Use Google, Microsoft or GitHub above.', true);
+              return;
             }
-
-
-            function errMsg(error, fallback) {
-
-                return (
-                    error &&
-                    error.errors &&
-                    error.errors[0] &&
-                    (
-                        error.errors[0].longMessage ||
-                        error.errors[0].message
-                    )
-                ) || fallback;
-
-            }
-
-
-            setStatus('Connecting to IronGate Accounts...');
-
-            let attempts = 0;
-
-            while (!window.Clerk && attempts < 50) {
-
-                await new Promise(resolve => {
-
-                    setTimeout(resolve, 100);
-
-                });
-
-                attempts++;
-
-            }
-
-
-            if (!window.Clerk) {
-
-                setStatus(
-                    'Unable to connect to IronGate Accounts.',
-                    true
-                );
-
-                return;
-
-            }
-
-
-            const clerk = window.Clerk;
-
-
-            try {
-
-                await clerk.load({
-
-                    ui: {
-
-                        ClerkUI: window.__internal_ClerkUICtor
-
-                    }
-
-                });
-
-            } catch (error) {
-
-                setStatus(
-                    'Authentication service unavailable.',
-                    true
-                );
-
-                return;
-
-            }
-
-
-            /* Existing session */
-
-            if (clerk.user && clerk.session) {
-
-                window.location.replace(CONFIG.homeUrl);
-
-                return;
-
-            }
-
-
-            controlIds.forEach(id => {
-
-                $(id).disabled = false;
-
-            });
-
-
+            const first = activeSignIn.userData && activeSignIn.userData.firstName;
+            $('welcome-back-title').textContent = first ? `Welcome back, ${first}` : 'Welcome back';
+            $('welcome-back-subtitle').textContent = `Enter the password for ${email} to continue.`;
+            $('existing-password-input').value = '';
+            $('existing-username').value = email;
             setStatus('');
+            openStep('password');
+            $('existing-password-input').focus();
+          } else {
+            activeSignUp = await clerk.client.signUp.create({ emailAddress: email });
+            await activeSignUp.prepareEmailAddressVerification({ strategy: 'email_code' });
+            $('verify-subtitle').textContent = `We sent a 6-digit verification code to ${email}. Enter it below.`;
+            $('otp-input').value = '';
+            setStatus('');
+            openStep('verify');
+            $('otp-input').focus();
+          }
+        } catch (err) {
+          setStatus(errMsg(err, 'Something went wrong. Please try again.'), true);
+        } finally {
+          launchBtn.disabled = false;
+        }
+      });
 
-
-            let activeSignIn = null;
-            let activeSignUp = null;
-            let previousFocus = null;
-            let requestInProgress = false;
-
-
-            /* =====================================
-               MODAL MANAGEMENT
-               ===================================== */
-
-            function openStep(name) {
-
-                previousFocus = document.activeElement;
-
-                modalError.textContent = '';
-
-                Object.values(steps).forEach(element => {
-
-                    element.classList.add('hidden-step');
-
-                });
-
-                steps[name].classList.remove('hidden-step');
-
-                backdrop.classList.add('active');
-
-                const input = steps[name].querySelector(
-                    'input:not([aria-hidden="true"])'
-                );
-
-                if (input) input.focus();
-
+      // ---- STEP 2A (new user): verify 6-digit code ----
+      $('code-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        withBusy(e.target, async () => {
+          modalError.textContent = '';
+          try {
+            const result = await activeSignUp.attemptEmailAddressVerification({ code: $('otp-input').value.trim() });
+            if (result.status === 'complete') {
+              await finishLogin(result.createdSessionId);
+            } else if (result.status === 'missing_requirements') {
+              openStep('signup');
+              $('fullname-input').focus();
+            } else {
+              modalError.textContent = 'Unexpected sign-up status: ' + result.status;
             }
-
-
-            function closeModal() {
-
-                if (requestInProgress) return;
-
-                backdrop.classList.remove('active');
-
-                $('existing-password-input').value = '';
-                $('new-password-input').value = '';
-                $('confirm-password-input').value = '';
-                $('otp-input').value = '';
-
-                if (previousFocus) previousFocus.focus();
-
-            }
-
-
-            $('modal-close-btn').addEventListener(
-                'click',
-                closeModal
-            );
-
-
-            backdrop.addEventListener('click', event => {
-
-                if (event.target === backdrop) {
-
-                    closeModal();
-
-                }
-
-            });
-
-
-            document.addEventListener('keydown', event => {
-
-                if (event.key === 'Escape') {
-
-                    closeDropdown();
-                    closeModal();
-
-                }
-
-            });
-
-
-            /* =====================================
-               REQUEST MANAGEMENT
-               ===================================== */
-
-            async function withBusy(form, operation) {
-
-                if (requestInProgress) return;
-
-                requestInProgress = true;
-
-                const button = form.querySelector(
-                    'button[type="submit"]'
-                );
-
-                if (button) button.disabled = true;
-
-                try {
-
-                    await operation();
-
-                } finally {
-
-                    requestInProgress = false;
-
-                    if (button) button.disabled = false;
-
-                }
-
-            }
-
-
-            async function finishLogin(sessionId) {
-
-                if (!sessionId) {
-
-                    throw new Error('Missing session ID.');
-
-                }
-
-                await clerk.setActive({
-
-                    session: sessionId
-
-                });
-
-                if (!clerk.user || !clerk.session) {
-
-                    throw new Error(
-                        'Additional authentication is required.'
-                    );
-
-                }
-
-                window.location.replace(CONFIG.homeUrl);
-
-            }
-
-
-            /* =====================================
-               SOCIAL AUTHENTICATION
-               ===================================== */
-
-            function oauth(strategy) {
-
-                return async function () {
-
-                    if (requestInProgress) return;
-
-                    requestInProgress = true;
-
-                    controlIds.forEach(id => {
-
-                        $(id).disabled = true;
-
-                    });
-
-                    setStatus('Connecting...');
-
-                    try {
-
-                        await clerk.client.signIn
-                            .authenticateWithRedirect({
-
-                                strategy,
-
-                                redirectUrl:
-                                CONFIG.callbackUrl,
-
-                                redirectUrlComplete:
-                                CONFIG.homeUrl
-
-                            });
-
-                    } catch (error) {
-
-                        setStatus(
-
-                            errMsg(
-                                error,
-                                'Could not start sign-in.'
-                            ),
-
-                            true
-
-                        );
-
-                    } finally {
-
-                        requestInProgress = false;
-
-                        controlIds.forEach(id => {
-
-                            $(id).disabled = false;
-
-                        });
-
-                    }
-
-                };
-
-            }
-
-
-            $('google-btn').addEventListener(
-
-                'click',
-
-                oauth('oauth_google')
-
-            );
-
-
-            $('microsoft-btn').addEventListener(
-
-                'click',
-
-                oauth('oauth_microsoft')
-
-            );
-
-
-            $('github-btn').addEventListener(
-
-                'click',
-
-                oauth('oauth_github')
-
-            );
-
-
-            /* =====================================
-               EMAIL AUTHENTICATION
-               ===================================== */
-
-            $('email-form').addEventListener(
-                'submit',
-                async event => {
-
-                    event.preventDefault();
-
-                    await withBusy(event.currentTarget, async () => {
-
-                        const email = $('email-input').value.trim();
-
-                        if (!email) return;
-
-                        setStatus('Checking account...');
-
-                        activeSignIn = null;
-                        activeSignUp = null;
-
-                        try {
-
-                            let existing = true;
-
-
-                            try {
-
-                                activeSignIn =
-                                    await clerk.client.signIn.create({
-
-                                        identifier: email
-
-                                    });
-
-                            } catch (error) {
-
-                                const code = error.errors?.[0]?.code;
-
-                                if (code === 'form_identifier_not_found') {
-
-                                    existing = false;
-
-                                } else {
-
-                                    throw error;
-
-                                }
-
-                            }
-
-
-                            /* Existing IronGate Account */
-
-                            if (existing) {
-
-                                const hasPassword =
-
-                                    (
-                                        activeSignIn.supportedFirstFactors ||
-                                        []
-                                    ).some(factor => {
-
-                                        return factor.strategy === 'password';
-
-                                    });
-
-
-                                if (!hasPassword) {
-
-                                    setStatus(
-
-                                        'Use your original social sign-in method or the IronGate Account button.',
-
-                                        true
-
-                                    );
-
-                                    return;
-
-                                }
-
-
-                                const firstName =
-
-                                    activeSignIn.userData?.firstName;
-
-
-                                $('welcome-back-title').textContent =
-
-                                    firstName
-                                        ? `Welcome back, ${firstName}`
-                                        : 'Welcome back';
-
-
-                                $('welcome-back-subtitle').textContent =
-
-                                    `Enter the password for ${email} to continue.`;
-
-
-                                $('existing-password-input').value = '';
-
-                                $('existing-username').value = email;
-
-                                setStatus('');
-
-                                openStep('password');
-
-                            }
-
-
-                            /* New IronGate Account */
-
-                            else {
-
-                                activeSignUp =
-
-                                    await clerk.client.signUp.create({
-
-                                        emailAddress: email
-
-                                    });
-
-
-                                await activeSignUp.prepareEmailAddressVerification({
-
-                                    strategy: 'email_code'
-
-                                });
-
-
-                                $('verify-subtitle').textContent =
-
-                                    `We sent a verification code to ${email}. Enter it below.`;
-
-
-                                $('otp-input').value = '';
-
-                                setStatus('');
-
-                                openStep('verify');
-
-                            }
-
-                        } catch (error) {
-
-                            setStatus(
-
-                                errMsg(
-
-                                    error,
-
-                                    'Something went wrong. Please try again.'
-
-                                ),
-
-                                true
-
-                            );
-
-                        }
-
-                    });
-
-                }
-            );
-
-
-            /* =====================================
-               VERIFY EMAIL CODE
-               ===================================== */
-
-            $('code-form').addEventListener('submit', event => {
-
-                event.preventDefault();
-
-                withBusy(event.currentTarget, async () => {
-
-                    modalError.textContent = '';
-
-                    try {
-
-                        if (!activeSignUp) {
-
-                            throw new Error(
-                                'Start registration again.'
-                            );
-
-                        }
-
-                        const result =
-
-                            await activeSignUp.attemptEmailAddressVerification({
-
-                                code: $('otp-input').value.trim()
-
-                            });
-
-
-                        if (result.status === 'complete') {
-
-                            await finishLogin(
-
-                                result.createdSessionId
-
-                            );
-
-                        } else if (
-
-                            result.status === 'missing_requirements'
-
-                        ) {
-
-                            openStep('signup');
-
-                        } else {
-
-                            modalError.textContent =
-
-                                'Additional verification required.';
-
-                        }
-
-                    } catch (error) {
-
-                        modalError.textContent =
-
-                            errMsg(error, 'Invalid verification code.');
-
-                    }
-
-                });
-
-            });
-
-
-            /* =====================================
-               COMPLETE ACCOUNT CREATION
-               ===================================== */
-
-            $('signup-details-form').addEventListener(
-                'submit',
-                event => {
-
-                    event.preventDefault();
-
-                    withBusy(event.currentTarget, async () => {
-
-                        modalError.textContent = '';
-
-                        const fullName =
-
-                            $('fullname-input').value.trim();
-
-                        const password =
-
-                            $('new-password-input').value;
-
-                        const confirmation =
-
-                            $('confirm-password-input').value;
-
-
-                        if (!fullName) {
-
-                            modalError.textContent =
-
-                                'Please enter your name.';
-
-                            return;
-
-                        }
-
-
-                        if (password !== confirmation) {
-
-                            modalError.textContent =
-
-                                'Passwords do not match.';
-
-                            return;
-
-                        }
-
-
-                        const parts = fullName.split(/\s+/);
-
-                        const firstName = parts[0] || '';
-
-                        const lastName = parts.slice(1).join(' ');
-
-
-                        try {
-
-                            if (!activeSignUp) {
-
-                                throw new Error(
-                                    'Start registration again.'
-                                );
-
-                            }
-
-                            const result =
-
-                                await activeSignUp.update({
-
-                                    firstName,
-
-                                    lastName,
-
-                                    password
-
-                                });
-
-
-                            if (result.status === 'complete') {
-
-                                await finishLogin(
-
-                                    result.createdSessionId
-
-                                );
-
-                            } else {
-
-                                modalError.textContent =
-
-                                    'Additional verification is required.';
-
-                            }
-
-                        } catch (error) {
-
-                            modalError.textContent =
-
-                                errMsg(
-
-                                    error,
-
-                                    'Could not create account.'
-
-                                );
-
-                        } finally {
-
-                            $('new-password-input').value = '';
-
-                            $('confirm-password-input').value = '';
-
-                        }
-
-                    });
-
-                }
-            );
-
-
-            /* =====================================
-               EXISTING ACCOUNT PASSWORD
-               ===================================== */
-
-            $('existing-password-form').addEventListener(
-                'submit',
-                event => {
-
-                    event.preventDefault();
-
-                    withBusy(event.currentTarget, async () => {
-
-                        modalError.textContent = '';
-
-                        try {
-
-                            if (!activeSignIn) {
-
-                                throw new Error(
-                                    'Start sign-in again.'
-                                );
-
-                            }
-
-                            const result =
-
-                                await activeSignIn.attemptFirstFactor({
-
-                                    strategy: 'password',
-
-                                    password:
-
-                                    $('existing-password-input').value
-
-                                });
-
-
-                            if (result.status === 'complete') {
-
-                                await finishLogin(
-
-                                    result.createdSessionId
-
-                                );
-
-                            } else {
-
-                                modalError.textContent =
-
-                                    'Additional authentication is required. Use your IronGate Account sign-in method.';
-
-                            }
-
-                        } catch (error) {
-
-                            modalError.textContent =
-
-                                errMsg(error, 'Incorrect password.');
-
-                        } finally {
-
-                            $('existing-password-input').value = '';
-
-                        }
-
-                    });
-
-                }
-            );
-
-
-            /* =====================================
-               OPTIONAL EMAIL PREFILL
-               ===================================== */
-
-            const prefill = new URLSearchParams(
-
-                window.location.search
-
-            ).get('email');
-
-
-            if (prefill) {
-
-                $('email-input').value = prefill;
-
-            }
-
+          } catch (err) {
+            modalError.textContent = errMsg(err, 'Invalid verification code.');
+          }
         });
+      });
 
-    })();
+      // ---- STEP 2B (new user): name + password ----
+      $('signup-details-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        withBusy(e.target, async () => {
+          modalError.textContent = '';
+          const fullName = $('fullname-input').value.trim();
+          const password = $('new-password-input').value;
+          if (password !== $('confirm-password-input').value) {
+            modalError.textContent = 'Passwords do not match. Please try again.';
+            return;
+          }
+          const parts = fullName.split(/\s+/);
+          const firstName = parts[0] || '';
+          const lastName = parts.slice(1).join(' ');
 
+          try {
+            const result = await activeSignUp.update({ firstName, lastName, password });
+            if (result.status === 'complete') {
+              await finishLogin(result.createdSessionId);
+            } else {
+              modalError.textContent = 'Additional verification required: ' + result.status;
+            }
+          } catch (err) {
+            modalError.textContent = errMsg(err, 'Could not create account.');
+          }
+        });
+      });
+
+      // ---- STEP 3 (existing user): password ----
+      $('existing-password-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        withBusy(e.target, async () => {
+          modalError.textContent = '';
+          try {
+            const result = await activeSignIn.attemptFirstFactor({
+              strategy: 'password',
+              password: $('existing-password-input').value
+            });
+            if (result.status === 'complete') {
+              await finishLogin(result.createdSessionId);
+            } else {
+              modalError.textContent = 'Additional verification required: ' + result.status;
+            }
+          } catch (err) {
+            modalError.textContent = errMsg(err, 'Incorrect password.');
+          }
+        });
+      });
+
+      // ---- Opened from "Switch account": prefill the email and jump to the password step ----
+      const prefill = new URLSearchParams(window.location.search).get('email');
+      if (prefill) {
+        $('email-input').value = prefill;
+        $('email-form').requestSubmit();
+      }
+    });
+  })();
 </script>
 
 </body>
