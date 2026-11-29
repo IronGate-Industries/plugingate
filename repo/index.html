@@ -55,7 +55,7 @@
     </div>
     <aside class="workspace-sidebar" aria-label="About this repository">
       <section><h2>About</h2><p id="workspace-description"></p><a href="#insights">File activity</a></section>
-      <section><h3>Publishing</h3><p id="publish-status" class="muted" role="status"></p><button id="publish-plugin" class="btn blue" type="button" hidden>Submit for review</button></section>
+      <section><h3>Publishing</h3><p id="publish-status" class="muted" role="status"></p><div class="row"><button id="open-entry-file" class="btn" type="button" hidden>Open entry file</button><button id="publish-plugin" class="btn blue" type="button" hidden>Submit for review</button></div></section>
       <section><h3>Packages</h3><p class="muted">Package publishing is unavailable.</p></section>
       <section><h3>Contributors</h3><p><strong id="workspace-owner"></strong> <span class="tag">Owner</span></p></section>
       <section><h3>Main language</h3><p id="workspace-language"></p></section>
@@ -187,9 +187,20 @@ async function loadPublishing() {
     const latest = data.submissions[0];
     const pending = latest?.status === 'under_review';
     const message = latest ? 'Latest submission: ' + ({under_review:'Under review',approved:'Approved',rejected:'Rejected'}[latest.status]) + '.' : '';
-    const ready = repo.language !== 'Other' && entryPath && workspaceFiles.some(file => file.path === entryPath && file.content.trim());
-    status.textContent = message || (ready ? 'Ready to submit.' : 'Select a supported language and add code to the root entry file.');
-    button.hidden = !ready || pending;
+    const supported = Boolean(entryPath && repo.language !== 'Other');
+    const entry = workspaceFiles.find(file => file.path === entryPath);
+    const ready = supported && Boolean(entry?.content.trim());
+    const entryButton = $('open-entry-file');
+    entryButton.hidden = !supported;
+    entryButton.textContent = 'Open ' + entryPath;
+    entryButton.onclick = () => openFile(entry, entryPath);
+    const requirement = !supported ? 'Choose a supported main language in Settings.'
+      : !entry ? 'Create and save the root entry file ' + entryPath + '.'
+      : !ready ? entryPath + ' exists, but its saved contents are empty. Add code and click Save file.'
+      : 'Ready to submit.';
+    status.textContent = pending ? message : [message, requirement].filter(Boolean).join(' ');
+    button.hidden = !supported;
+    button.disabled = !ready || pending;
     button.onclick = async () => {
       button.disabled = true;
       try {
@@ -197,7 +208,6 @@ async function loadPublishing() {
         await loadPublishing();
       } catch (error) {
         status.textContent = error.message;
-      } finally {
         button.disabled = false;
       }
     };
