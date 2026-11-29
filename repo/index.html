@@ -55,7 +55,7 @@
     </div>
     <aside class="workspace-sidebar" aria-label="About this repository">
       <section><h2>About</h2><p id="workspace-description"></p><a href="#insights">File activity</a></section>
-      <section><h3>Releases</h3><p class="muted">Publishing is unavailable.</p></section>
+      <section><h3>Publishing</h3><p id="publish-status" class="muted" role="status"></p><button id="publish-plugin" class="btn blue" type="button" hidden>Submit for review</button></section>
       <section><h3>Packages</h3><p class="muted">Package publishing is unavailable.</p></section>
       <section><h3>Contributors</h3><p><strong id="workspace-owner"></strong> <span class="tag">Owner</span></p></section>
       <section><h3>Main language</h3><p id="workspace-language"></p></section>
@@ -170,6 +170,42 @@ function openFile(file, path = '') {
   $('file-dialog').showModal();
 }
 
+let entryPath = null;
+async function loadPublishing() {
+  const repo = openedRepository();
+  const status = $('publish-status');
+  const button = $('publish-plugin');
+  if (moderationLabels[repo.moderation_status]) {
+    status.textContent = 'Publishing is restricted.';
+    return;
+  }
+  const url = new URL('plugin-submissions?repositoryId=' + encodeURIComponent(repo.id), REPOSITORY_API);
+  try {
+    const data = await repositoryRequest('GET', undefined, url);
+    entryPath = data.entry_path;
+    renderFiles();
+    const latest = data.submissions[0];
+    const pending = latest?.status === 'under_review';
+    const message = latest ? 'Latest submission: ' + ({under_review:'Under review',approved:'Approved',rejected:'Rejected'}[latest.status]) + '.' : '';
+    const ready = repo.language !== 'Other' && entryPath && workspaceFiles.some(file => file.path === entryPath && file.content.trim());
+    status.textContent = message || (ready ? 'Ready to submit.' : 'Select a supported language and add code to the root entry file.');
+    button.hidden = !ready || pending;
+    button.onclick = async () => {
+      button.disabled = true;
+      try {
+        await repositoryRequest('POST', {}, url);
+        await loadPublishing();
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        button.disabled = false;
+      }
+    };
+  } catch (error) {
+    status.textContent = error.message;
+  }
+}
+
 function renderFiles() {
   const root = $('workspace-files');
   root.replaceChildren();
@@ -182,7 +218,7 @@ function renderFiles() {
     row.className = 'btn file-row';
     row.type = 'button';
     const path = document.createElement('span');
-    path.textContent = file.path;
+    path.textContent = file.path + (file.path === entryPath ? " · Required entry file" : "");
     const date = document.createElement('span');
     date.className = 'muted';
     date.textContent = new Date(file.updated_at).toLocaleDateString();
@@ -247,6 +283,7 @@ function setupFileEditor() {
       workspaceFiles.sort((a, b) => a.path.localeCompare(b.path));
       renderFiles();
       $('file-dialog').close();
+      await loadPublishing();
     } catch (error) {
       message.textContent = error.message || 'Unable to save file.';
     } finally {
@@ -365,6 +402,10 @@ window.addEventListener('load', async () => {
       $('search').value = '';
       render();
       renderWorkspace();
+      if (id && id === workspaceId) {
+        await loadWorkspaceFiles();
+        await loadPublishing();
+      }
       form.reset();
       dialog.close();
     } catch (error) {
@@ -397,7 +438,10 @@ window.addEventListener('load', async () => {
     $('new-repo').disabled = !canEdit;
     render();
     renderWorkspace();
-    if (repositories.some(repo => repo.id === workspaceId)) await loadWorkspaceFiles();
+    if (repositories.some(repo => repo.id === workspaceId)) {
+      await loadWorkspaceFiles();
+      await loadPublishing();
+    }
   } catch {
     $('workspace-status').textContent = 'Unable to load your repository. Please retry.';
     $('repo-list').textContent = 'Unable to load your account or repositories. Please retry.';
