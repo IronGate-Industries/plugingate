@@ -18,7 +18,7 @@
 </dialog><section id="repository-workspace" class="repository-workspace" hidden>
   <a href="/repo/">← Repositories</a>
   <div class="repository-banner row spread">
-    <div><h1 id="workspace-name">Repository</h1><span class="tag">Private</span></div>
+    <div><h1 id="workspace-name">Repository</h1><span class="tag">Private</span> <strong id="workspace-moderation" class="tag" hidden></strong></div>
     <span id="workspace-file-count" class="muted"></span>
   </div>
   <nav id="workspace-nav" class="workspace-nav" aria-label="Repository sections" hidden>
@@ -103,6 +103,9 @@ function cleanLanguage(language) {
   return language === 'IronC' ? '' : language;
 }
 
+const moderationLabels = {under_review:'Under review · read only',banned:'Banned · access disabled',deleted:'Deleted · access disabled'};
+const openedRepository = () => repositories.find(item => item.id === workspaceId);
+
 function renderWorkspace() {
   if (workspaceId === null) return;
   const repo = repositories.find(item => item.id === workspaceId);
@@ -111,6 +114,9 @@ function renderWorkspace() {
     return;
   }
   $('workspace-name').textContent = repo.name;
+  const marker = moderationLabels[repo.moderation_status];
+  $('workspace-moderation').hidden = !marker;
+  $('workspace-moderation').textContent = marker || '';
   document.title = repo.name + ' | PlugGate';
   $('workspace-body').hidden = false;
   $('workspace-nav').hidden = false;
@@ -130,11 +136,11 @@ function renderWorkspaceSection() {
   $('workspace-code').hidden = section !== 'Code';
   $('workspace-panel').hidden = section === 'Code';
   $('workspace-panel-title').textContent = section;
-  $('edit-details').hidden = section !== 'Settings' || !canEdit;
+  $('edit-details').hidden = section !== 'Settings' || !canEdit || Boolean(moderationLabels[openedRepository()?.moderation_status]);
   $('workspace-activity').hidden = section !== 'Insights';
 
   const message = section === 'Settings'
-    ? (canEdit ? 'Manage the repository name, description, and main language.' : 'Repository editing is unavailable.')
+    ? (canEdit && !moderationLabels[openedRepository()?.moderation_status] ? 'Manage the repository name, description, and main language.' : 'Repository editing is unavailable.')
     : section === 'Insights'
       ? (workspaceFiles.length ? 'Most recently updated files' : workspaceFilesLoaded ? 'No file activity yet.' : 'File activity is unavailable.')
       : section + ' is unavailable for PlugGate repositories.';
@@ -153,7 +159,10 @@ function renderWorkspaceSection() {
 
 function openFile(file, path = '') {
   fileToEdit = file || null;
-  $('file-title').textContent = file ? 'Edit file' : 'Add file';
+  const readOnly = openedRepository()?.moderation_status === 'under_review';
+  $('file-title').textContent = readOnly ? 'View file' : file ? 'Edit file' : 'Add file';
+  $('file-content').readOnly = readOnly;
+  $('save-file').hidden = readOnly;
   $('file-path').value = file ? file.path : path;
   $('file-path').readOnly = Boolean(file);
   $('file-content').value = file ? file.content : '';
@@ -179,6 +188,7 @@ function renderFiles() {
     date.textContent = new Date(file.updated_at).toLocaleDateString();
     row.append(path, date);
     row.onclick = () => openFile(file);
+
     root.append(row);
   }
   const readme = workspaceFiles.find(file => file.path === 'README.md');
@@ -190,6 +200,11 @@ function renderFiles() {
 
 async function loadWorkspaceFiles() {
   const status = $('workspace-status');
+  const state = openedRepository()?.moderation_status;
+  if (state === 'banned' || state === 'deleted') {
+    status.textContent = moderationLabels[state];
+    return;
+  }
   status.textContent = 'Loading files…';
   try {
     const data = await repositoryRequest('GET', undefined, filesUrl());
@@ -198,8 +213,8 @@ async function loadWorkspaceFiles() {
     workspaceFilesLoaded = true;
     $('workspace-file-search').disabled = false;
     renderFiles();
-    $('add-file').hidden = false;
-    $('edit-readme').hidden = false;
+    $('add-file').hidden = state === 'under_review';
+    $('edit-readme').hidden = state === 'under_review';
     status.textContent = '';
   } catch (error) {
     status.textContent = 'Unable to load repository files. ' + error.message;
@@ -218,7 +233,7 @@ function setupFileEditor() {
   $('file-dialog').addEventListener('cancel', event => { if (submit.disabled) event.preventDefault(); });
   $('file-form').onsubmit = async event => {
     event.preventDefault();
-    if (submit.disabled) return;
+    if (submit.disabled || openedRepository()?.moderation_status === 'under_review') return;
     submit.disabled = cancel.disabled = true;
     const message = $('file-message');
     message.textContent = 'Saving file…';
@@ -292,6 +307,12 @@ function render() {
     tag.className = 'tag';
     tag.textContent = 'Private';
     row.append(name, ' ', tag);
+    if (moderationLabels[repo.moderation_status]) {
+      const marker = document.createElement('strong');
+      marker.className = 'tag';
+      marker.textContent = moderationLabels[repo.moderation_status];
+      row.append(' ', marker);
+    }
     const language = document.createElement('span');
     language.className = 'tag';
     language.textContent = cleanLanguage(repo.language) || 'Language not set';
