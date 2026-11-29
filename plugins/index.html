@@ -27,8 +27,9 @@
           window.location.reload();
           return;
         }
-        title.textContent = "Marketplace countdown complete";
+        title.textContent = "Approved plugins";
         value.hidden = true;
+        loadMarketplace();
         return;
       }
 
@@ -42,10 +43,34 @@
       setTimeout(updateCountdown, ((deadline - now - 1) % 1000) + 1);
     }
 
-    updateCountdown();
+    async function loadMarketplace() {
+      const list = document.getElementById('approved-plugins');
+      list.hidden = false;
+      try {
+        const response = await fetch('https://plugingate-api.byronvareladiaz.workers.dev/v1/marketplace');
+        if (!response.ok) throw Error();
+        const {plugins} = await response.json();
+        list.replaceChildren();
+        if (!plugins.length) list.textContent = 'No approved plugins yet.';
+        for (const plugin of plugins) {
+          const card = document.createElement('article');
+          card.className = 'card';
+          const name = document.createElement('h2');
+          const details = document.createElement('p');
+          name.textContent = plugin.name;
+          details.textContent = [plugin.language, plugin.description].filter(Boolean).join(' · ');
+          card.append(name, details);
+          list.append(card);
+        }
+      } catch {
+        list.textContent = 'Unable to load approved plugins. Reload to try again.';
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', updateCountdown, {once:true});
   })();
 </script>
-<p class="muted">The public plugin registry is not connected yet. Public plugin development is planned for early 2027.</p><p><a href="/devprogram/">Explore the Developer Program →</a></p></main><footer>© 2026 IronGate Industries LLC. &nbsp; <a href="https://irongateindustries.com/privacy.html">Privacy</a> · <a href="https://irongateindustries.com/terms.html">Terms</a></footer><!-- Clerk needs TWO scripts: the UI bundle AND clerk-js itself -->
+<div id="approved-plugins" hidden role="status">Loading approved plugins…</div><p><a href="/devprogram/">Explore the Developer Program →</a></p></main><footer>© 2026 IronGate Industries LLC. &nbsp; <a href="https://irongateindustries.com/privacy.html">Privacy</a> · <a href="https://irongateindustries.com/terms.html">Terms</a></footer><!-- Clerk needs TWO scripts: the UI bundle AND clerk-js itself -->
 <script
         defer
         crossorigin="anonymous"
