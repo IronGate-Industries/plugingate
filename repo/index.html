@@ -66,7 +66,9 @@
     <form id="file-form">
       <p><label for="file-path">File path</label><input class="search" id="file-path" required maxlength="200" placeholder="src/main.ts"></p>
       <p><label for="file-content">Contents</label><textarea class="search" id="file-content" maxlength="12000" spellcheck="false"></textarea></p>
-      <div class="row"><button class="btn blue" id="save-file">Save file</button><button class="btn" id="cancel-file" type="button">Cancel</button></div>
+      <p id="commit-message-row" hidden><label for="file-commit-message">Commit message</label><input class="search" id="file-commit-message" maxlength="160"></p>
+      <p id="default-file-commit" class="muted" hidden></p>
+      <div class="row"><button class="btn blue" id="save-file">Commit changes</button><button class="btn" id="cancel-file" type="button">Cancel</button></div>
       <p id="file-message" role="status"></p>
     </form>
   </dialog>
@@ -91,6 +93,7 @@ let editingId = null;
 let canEdit = false;
 const workspaceId = new URLSearchParams(location.search).get('id');
 let workspaceFiles = [];
+let workspaceCommits = [];
 let workspaceFilesLoaded = false;
 const workspaceSections = ["Code","Issues","Pull requests","Agents","Actions","Projects","Security and quality","Insights","Settings"];
 let fileToEdit = null;
@@ -142,16 +145,17 @@ function renderWorkspaceSection() {
   const message = section === 'Settings'
     ? (canEdit && !moderationLabels[openedRepository()?.moderation_status] ? 'Manage the repository name, description, and main language.' : 'Repository editing is unavailable.')
     : section === 'Insights'
-      ? (workspaceFiles.length ? 'Most recently updated files' : workspaceFilesLoaded ? 'No file activity yet.' : 'File activity is unavailable.')
+      ? (workspaceCommits.length ? 'Recent commits' : workspaceFiles.length ? 'Most recently updated files' : workspaceFilesLoaded ? 'No file activity yet.' : 'File activity is unavailable.')
       : section + ' is unavailable for PlugGate repositories.';
   $('workspace-panel-text').textContent = message;
   const activity = $('workspace-activity');
   activity.replaceChildren();
   if (section === 'Insights') {
-    const recent = [...workspaceFiles].sort((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, 10);
+    const recent = workspaceCommits.length ? workspaceCommits :
+      [...workspaceFiles].sort((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, 10);
     for (const file of recent) {
       const item = document.createElement('li');
-      item.textContent = file.path + ' · ' + new Date(file.updated_at).toLocaleString();
+      item.textContent = (file.message || file.path) + ' · ' + new Date(file.created_at || file.updated_at).toLocaleString();
       activity.append(item);
     }
   }
@@ -163,8 +167,14 @@ function openFile(file, path = '') {
   $('file-title').textContent = readOnly ? 'View file' : file ? 'Edit file' : 'Add file';
   $('file-content').readOnly = readOnly;
   $('save-file').hidden = readOnly;
+  $('save-file').textContent = file ? 'Commit changes' : 'Create file';
+  $('commit-message-row').hidden = !file || readOnly;
+  $('file-commit-message').required = Boolean(file) && !readOnly;
+  $('file-commit-message').value = '';
+  $('default-file-commit').hidden = Boolean(file) || readOnly;
   $('file-path').value = file ? file.path : path;
   $('file-path').readOnly = Boolean(file);
+  updateDefaultFileCommit();
   $('file-content').value = file ? file.content : '';
   $('file-message').textContent = '';
   $('file-dialog').showModal();
@@ -196,7 +206,7 @@ async function loadPublishing() {
     entryButton.onclick = () => openFile(entry, entryPath);
     const requirement = !supported ? 'Choose a supported main language in Settings.'
       : !entry ? 'Create and save the root entry file ' + entryPath + '.'
-      : !ready ? entryPath + ' exists, but its saved contents are empty. Add code and click Save file.'
+      : !ready ? entryPath + ' exists, but its saved contents are empty. Add code and commit the change.'
       : 'Ready to submit.';
     status.textContent = pending ? message : [message, requirement].filter(Boolean).join(' ');
     button.hidden = !supported;
@@ -256,6 +266,7 @@ async function loadWorkspaceFiles() {
     const data = await repositoryRequest('GET', undefined, filesUrl());
     if (!Array.isArray(data.files)) throw Error('Invalid file list.');
     workspaceFiles = data.files;
+    workspaceCommits = data.commits || [];
     workspaceFilesLoaded = true;
     $('workspace-file-search').disabled = false;
     renderFiles();
@@ -271,10 +282,16 @@ function filesUrl() {
   return new URL('repository-files?repositoryId=' + encodeURIComponent(workspaceId), REPOSITORY_API);
 }
 
+function updateDefaultFileCommit() {
+  const path = $('file-path').value.trim();
+  $('default-file-commit').textContent = path ? 'Commit message: Created ' + path : 'New files are committed when created.';
+}
+
 function setupFileEditor() {
   const submit = $('save-file');
   const cancel = $('cancel-file');
   $('add-file').onclick = () => openFile();
+  $('file-path').addEventListener('input', updateDefaultFileCommit);
   cancel.onclick = () => $('file-dialog').close();
   $('file-dialog').addEventListener('cancel', event => { if (submit.disabled) event.preventDefault(); });
   $('file-form').onsubmit = async event => {
@@ -282,9 +299,11 @@ function setupFileEditor() {
     if (submit.disabled || openedRepository()?.moderation_status === 'under_review') return;
     submit.disabled = cancel.disabled = true;
     const message = $('file-message');
-    message.textContent = 'Saving file…';
+    message.textContent = 'Committing…';
     try {
-      const { file } = await repositoryRequest(fileToEdit ? 'PATCH' : 'POST', {
+      const editing = fileToEdit;
+      const { file } = await repositoryRequest(editing ? 'PATCH' : 'POST', {
+        ...(editing ? { message: $('file-commit-message').value, revision: editing.revision ?? 0 } : {}),
         path: $('file-path').value,
         content: $('file-content').value
       }, filesUrl());
@@ -293,9 +312,10 @@ function setupFileEditor() {
       workspaceFiles.sort((a, b) => a.path.localeCompare(b.path));
       renderFiles();
       $('file-dialog').close();
+      await loadWorkspaceFiles();
       await loadPublishing();
     } catch (error) {
-      message.textContent = error.message || 'Unable to save file.';
+      message.textContent = error.message || 'Unable to commit file.';
     } finally {
       submit.disabled = cancel.disabled = false;
     }
