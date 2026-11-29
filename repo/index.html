@@ -5,6 +5,10 @@
       <input class="search" id="repository-name" name="name" required maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9._\-]*"></p>
     <p style="margin:12px 0"><label for="repository-description">Description (optional)</label>
       <input class="search" id="repository-description" name="description" maxlength="500"></p>
+    <p style="margin:12px 0"><label for="repository-language">Main language</label>
+      <select class="search" id="repository-language" name="language" required>
+        <option value="">Select a language</option>
+      </select></p>
     <div class="row">
       <button id="create-repository" type="submit" class="btn blue">Create repository</button>
       <button id="cancel-repository" type="button" class="btn">Cancel</button>
@@ -28,6 +32,8 @@
 const REPOSITORY_API = 'https://plugingate-api.byronvareladiaz.workers.dev/v1/repositories';
 const $ = id => document.getElementById(id);
 let repositories = [];
+let editingId = null;
+let canEdit = false;
 
 async function repositoryRequest(method, payload) {
   const session = Clerk.session;
@@ -43,6 +49,18 @@ async function repositoryRequest(method, payload) {
   const data = await response.json();
   if (!response.ok) throw Error(data.error || 'Repository request failed.');
   return data;
+}
+
+function openRepository(repo) {
+  const form = $('repository-form');
+  editingId = repo?.id ?? null;
+  form.elements.namedItem('name').value = repo?.name ?? '';
+  form.elements.namedItem('description').value = repo?.description ?? '';
+  form.elements.namedItem('language').value = repo?.language ?? '';
+  $('repository-title').textContent = repo ? 'Edit repository' : 'New private repository';
+  $('create-repository').textContent = repo ? 'Save changes' : 'Create repository';
+  $('repository-message').textContent = '';
+  $('repository-dialog').showModal();
 }
 
 function render() {
@@ -62,12 +80,21 @@ function render() {
   for (const repo of list) {
     const row = document.createElement('article');
     row.className = 'repo-row';
-    const name = document.createElement('strong');
-    name.textContent = repo.name + ' ';
+    const name = document.createElement(canEdit ? 'button' : 'strong');
+    name.textContent = repo.name;
+    if (canEdit) {
+      name.type = 'button';
+      name.className = 'btn';
+      name.onclick = () => openRepository(repo);
+    }
     const tag = document.createElement('span');
     tag.className = 'tag';
     tag.textContent = 'Private';
-    row.append(name, tag);
+    row.append(name, ' ', tag);
+    const language = document.createElement('span');
+    language.className = 'tag';
+    language.textContent = repo.language || 'Language not set';
+    row.append(' ', language);
     if (repo.description) {
       const description = document.createElement('p');
       description.className = 'muted';
@@ -83,19 +110,28 @@ window.addEventListener('load', async () => {
   const dialog = $('repository-dialog');
   const message = $('repository-message');
   const submit = $('create-repository');
-  $('new-repo').onclick = () => { message.textContent = ''; dialog.showModal(); };
+  $('new-repo').onclick = () => openRepository();
   $('cancel-repository').onclick = () => dialog.close();
+  dialog.addEventListener('cancel', event => { if (submit.disabled) event.preventDefault(); });
   form.onsubmit = async event => {
     event.preventDefault();
     if (submit.disabled) return;
     submit.disabled = true;
-    message.textContent = 'Creating repository…';
+    const id = editingId;
+    message.textContent = id ? 'Saving changes…' : 'Creating repository…';
+    $('cancel-repository').disabled = true;
     try {
-      const { repository } = await repositoryRequest('POST', {
+      const { repository } = await repositoryRequest(id ? 'PATCH' : 'POST', {
+        ...(id ? { id } : {}),
+        language: form.elements.namedItem('language').value,
         name: form.elements.namedItem('name').value,
         description: form.elements.namedItem('description').value
       });
-      repositories.unshift(repository);
+      if (id) {
+        repositories = repositories.map(existing => existing.id === id ? repository : existing);
+      } else {
+        repositories.unshift(repository);
+      }
       $('search').value = '';
       render();
       form.reset();
@@ -104,6 +140,7 @@ window.addEventListener('load', async () => {
       message.textContent = error.message || 'Unable to create repository.';
     } finally {
       submit.disabled = false;
+      $('cancel-repository').disabled = false;
     }
   };
 
@@ -119,7 +156,13 @@ window.addEventListener('load', async () => {
     repositories = data.repositories;
     $('search').disabled = false;
     $('search').oninput = render;
-    $('new-repo').disabled = false;
+    const languages = data.languages;
+    canEdit = Array.isArray(languages) && languages.length > 0;
+    if (canEdit) {
+      const select = $('repository-language');
+      for (const language of languages) select.add(new Option(language, language));
+    }
+    $('new-repo').disabled = !canEdit;
     render();
   } catch {
     $('repo-list').textContent = 'Unable to load your account or repositories. Please retry.';
