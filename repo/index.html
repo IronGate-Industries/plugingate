@@ -37,7 +37,7 @@
     <div>
       <div id="workspace-code">
       <section class="card">
-        <div class="row spread"><h2>Files</h2><button class="btn blue" id="add-file" hidden>Add file</button></div>
+        <div class="row spread"><h2>Files</h2><div class="row"><button class="btn" id="download-ironc" type="button" hidden>Download for IronC</button><button class="btn blue" id="add-file" hidden>Add file</button></div></div>
         <input class="search workspace-search" id="workspace-file-search" type="search" placeholder="Find a file by path" aria-label="Find a file by path" disabled>
         <div id="workspace-files"></div>
       </section>
@@ -269,6 +269,7 @@ async function loadWorkspaceFiles() {
     workspaceCommits = data.commits || [];
     workspaceFilesLoaded = true;
     $('workspace-file-search').disabled = false;
+    $('download-ironc').hidden = false;
     renderFiles();
     $('add-file').hidden = state === 'under_review';
     $('edit-readme').hidden = state === 'under_review';
@@ -291,6 +292,32 @@ function setupFileEditor() {
   const submit = $('save-file');
   const cancel = $('cancel-file');
   $('add-file').onclick = () => openFile();
+  $('download-ironc').onclick = async () => {
+    const repo = openedRepository();
+    if (!repo) return;
+    const button = $('download-ironc');
+    button.disabled = true;
+    try {
+      const { files } = await repositoryRequest('GET', undefined, filesUrl());
+      const snapshot = {
+        format: 'pluggate-project-v1',
+        name: repo.name,
+        files: files.map(({ path, content }) => ({ path, content }))
+      };
+      const url = URL.createObjectURL(new Blob([JSON.stringify(snapshot)], { type: 'application/json' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = repo.name + '.pluggate';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      $('workspace-status').textContent = error.message || 'Unable to download the repository.';
+    } finally {
+      button.disabled = false;
+    }
+  };
   $('file-path').addEventListener('input', updateDefaultFileCommit);
   cancel.onclick = () => $('file-dialog').close();
   $('file-dialog').addEventListener('cancel', event => { if (submit.disabled) event.preventDefault(); });
