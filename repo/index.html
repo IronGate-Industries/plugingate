@@ -65,7 +65,7 @@
           <button id="upload-jar" class="btn" type="submit">Upload JAR</button>
         </form>
       </section>
-      <section><h3>Contributors</h3><p><strong id="workspace-owner"></strong> <span class="tag">Owner</span> <a id="founding-developer" class="tag" href="/foundingdevs/" hidden>Founding Developer</a></p></section>
+      <section><h3>Contributors</h3><p><strong id="workspace-owner"></strong><a id="workspace-owner-profile" hidden></a> <span class="tag">Owner</span> <a id="founding-developer" class="tag" href="/foundingdevs/" hidden>Founding Developer</a></p></section>
       <section><h3>Main language</h3><p id="workspace-language"></p></section>
     </aside>
   </div>
@@ -791,6 +791,16 @@ window.addEventListener('load', async () => {
     $('greeting').textContent = 'Welcome, ' + name + '!';
     $('side-name').textContent = name;
     $('workspace-owner').textContent = name;
+    repositoryRequest('GET', undefined, new URL('profile-settings', REPOSITORY_API))
+      .then(({ profile }) => {
+        if (!profile) return;
+        const link = $('workspace-owner-profile');
+        link.href = '/people/?username=' + encodeURIComponent(profile.username);
+        link.textContent = '@' + profile.username;
+        link.hidden = false;
+        $('workspace-owner').hidden = true;
+      })
+      .catch(() => { $('workspace-owner').hidden = false; });
     $('avatar').textContent = name.slice(0, 2).toUpperCase();
     const data = await repositoryRequest('GET');
     if (!Array.isArray(data.repositories)) throw Error('Invalid repository data.');
@@ -819,4 +829,4 @@ window.addEventListener('load', async () => {
     $('top-repos').textContent = 'Unavailable';
   }
 });
-</script><script src="/assets/settings.js?v=verification1" defer></script></body></html>
+</script><script src="/assets/settings.js?v=public-profiles1" defer></script></body></html>

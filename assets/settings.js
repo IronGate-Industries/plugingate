@@ -24,7 +24,74 @@ function summary(){const u=user();$('pg-name').textContent=u.fullName||u.usernam
 function open(k='profile'){if(!clerk()?.loaded){alert('IronGate Accounts is still loading. Please try again.');return}if(!user()||!clerk().session){location.assign(CONFIG.SIGN_IN_URL);return}build();openedUser=identity();if(!listener){listener=true;clerk().addListener(()=>{if(modal?.open&&(openedUser!==identity()||!clerk().session))close()})}summary();applyTheme();if(!modal.open)modal.showModal();show(k)}
 function show(k){epoch++;section=k;modal.querySelectorAll('[data-section]').forEach(b=>{b.classList.toggle('active',b.dataset.section===k);if(b.dataset.section===k)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});content().scrollTop=0;switch(k){case 'organizations':return organizations();case 'profile':return profile();case 'appearance':return appearance();case 'account':return account();case 'verification':content().innerHTML=title('Verification','Individual and corporate verification')+'<div class="pg-panel">Identity verification is not yet available. Corporate verification status is shown in Organizations.</div>'+button('pg-orgs','View Organizations');bind('pg-orgs',()=>show('organizations'));break;case 'repositories':content().innerHTML=title('Repositories','Manage your PlugGate projects.')+`<a class="pg-button" href="${CONFIG.DASHBOARD_URL}">Open Repository Dashboard</a>`;break;case 'licenses':content().innerHTML=title('Licenses','IronC license management is not yet connected.');break;case 'emails':content().innerHTML=title('Emails','Email addresses associated with your account.')+(user().emailAddresses||[]).map(e=>`<div class="pg-panel">${esc(e.emailAddress)}<br><span class="pg-status">${e.verification?.status==='verified'?'Verified':'Not verified'}</span></div>`).join('')+button('pg-clerk','Manage email addresses');bind('pg-clerk',clerkProfile);break;case 'security':case 'sessions':content().innerHTML=title(k==='security'?'Password and authentication':'Sessions','Manage these settings through your IronGate account.')+button('pg-clerk','Open account management');bind('pg-clerk',clerkProfile);break;default:profile()}}
 async function verificationNotice(){const n=epoch,id=identity();try{const data=await api('/v1/organizations');if(!validView(n,id))return;for(const o of data.organizations||[]){if(!['ready_for_documents','additional_documents_required'].includes(o.review_stage))continue;const div=document.createElement('div');div.className='pg-notice';const link=document.createElement('a');link.href='/verification/?org='+encodeURIComponent(o.id);link.textContent=o.display_name+' — '+status(o.review_stage)+' · Submit Documents';div.append(link);content().prepend(div);}}catch{}}
-function profile(){const u=user();content().innerHTML=title('Public profile','Manage your IronGate account profile.')+`<form id="pg-profile"><div class="pg-grid">${field('firstName','First name',`maxlength="100" value="${esc(u.firstName)}"`)}${field('lastName','Last name',`maxlength="100" value="${esc(u.lastName)}"`)}</div>${field('username','Username',`readonly value="${esc(u.username||'Not configured')}"`)}${field('avatar','Profile picture','type="file" accept="image/png,image/jpeg,image/webp"')}<button class="pg-button" type="submit">Save changes</button><p id="pg-profile-status" role="status"></p></form>`;$('pg-profile').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('button'),m=$('pg-profile-status'),n=epoch,id=identity();b.disabled=true;try{const file=$('pg-avatar')&&f.elements.avatar.files[0];if(file&&(file.size>5*1024*1024||!['image/png','image/jpeg','image/webp'].includes(file.type)))throw Error('Choose a PNG, JPEG or WebP under 5 MB.');await u.update({firstName:f.elements.firstName.value.trim(),lastName:f.elements.lastName.value.trim()});if(file&&identity()===id)await u.setProfileImage({file});if(validView(n,id)){summary();message(m,'Profile saved.')}}catch(err){message(m,err.errors?.[0]?.message||err.message,true)}finally{b.disabled=false}};verificationNotice()}
+function profile(){const u=user();content().innerHTML=title('Public profile','Manage your IronGate account profile.')+`<form id="pg-profile"><div class="pg-grid">${field('firstName','First name',`maxlength="100" value="${esc(u.firstName)}"`)}${field('lastName','Last name',`maxlength="100" value="${esc(u.lastName)}"`)}</div>${field('username','Username',`readonly value="${esc(u.username||'Not configured')}"`)}${field('avatar','Profile picture','type="file" accept="image/png,image/jpeg,image/webp"')}<button class="pg-button" type="submit">Save changes</button><p id="pg-profile-status" role="status"></p></form>`;$('pg-profile').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,b=f.querySelector('button'),m=$('pg-profile-status'),n=epoch,id=identity();b.disabled=true;try{const file=$('pg-avatar')&&f.elements.avatar.files[0];if(file&&(file.size>5*1024*1024||!['image/png','image/jpeg','image/webp'].includes(file.type)))throw Error('Choose a PNG, JPEG or WebP under 5 MB.');await u.update({firstName:f.elements.firstName.value.trim(),lastName:f.elements.lastName.value.trim()});if(file&&identity()===id)await u.setProfileImage({file});if(validView(n,id)){summary();message(m,'Profile saved.')}}catch(err){message(m,err.errors?.[0]?.message||err.message,true)}finally{b.disabled=false}};publicDirectorySettings();verificationNotice()}
+async function publicDirectorySettings() {
+  const n = epoch;
+  const id = identity();
+  const panel = document.createElement('section');
+  panel.className = 'pg-panel';
+  panel.innerHTML = `<h3>PlugGate directory</h3>
+    <p>Publish a searchable profile under your PlugGate username. Leave public email blank to keep it off your profile.</p>
+    <p id="pg-directory-status" role="status">Loading profile settings…</p>
+    <form id="pg-directory-form" hidden>
+      ${field('directoryName', 'PlugGate username', 'required minlength="3" maxlength="32" autocomplete="off"')}
+      ${field('publicEmail', 'Public email (optional)', 'type="email" maxlength="254" autocomplete="off"')}
+      <div class="pg-actions">
+        <button class="pg-button" type="submit">Publish profile</button>
+        <button class="pg-button secondary" type="button" id="pg-directory-remove" hidden>Unpublish profile</button>
+        <a id="pg-directory-link" hidden>View profile</a>
+      </div>
+    </form>`;
+  content().append(panel);
+  const status = $('pg-directory-status');
+  const form = $('pg-directory-form');
+  const link = $('pg-directory-link');
+  const remove = $('pg-directory-remove');
+  const publish = form.querySelector('[type="submit"]');
+
+  function renderDirectory(profile) {
+    form.elements.directoryName.value = profile?.username ?? user()?.username ?? '';
+    form.elements.publicEmail.value = profile?.publicEmail ?? '';
+    publish.textContent = profile ? 'Save public profile' : 'Publish profile';
+    link.hidden = remove.hidden = !profile;
+    if (profile) link.href = '/people/?username=' + encodeURIComponent(profile.username);
+  }
+
+  try {
+    const { profile } = await api('/v1/profile-settings');
+    if (!validView(n, id)) return;
+    renderDirectory(profile);
+    form.hidden = false;
+    message(status, profile ? 'Your profile is public.' : 'Your profile is unpublished.');
+  } catch (error) {
+    if (validView(n, id)) message(status, error.message, true);
+    return;
+  }
+
+  async function update(method, payload) {
+    publish.disabled = remove.disabled = true;
+    try {
+      const { profile } = await api('/v1/profile-settings', method, payload);
+      if (!validView(n, id)) return;
+      renderDirectory(profile);
+      message(status, profile ? 'Public profile saved.' : 'Profile unpublished.');
+    } catch (error) {
+      if (validView(n, id)) message(status, error.message, true);
+    } finally {
+      publish.disabled = remove.disabled = false;
+    }
+  }
+
+  form.onsubmit = event => {
+    event.preventDefault();
+    update('PUT', {
+      username: form.elements.directoryName.value,
+      publicEmail: form.elements.publicEmail.value
+    });
+  };
+  remove.onclick = () => update('DELETE');
+}
+
 function account(){content().innerHTML=title('Account','Manage your IronGate account.')+`<div class="pg-panel">Account ID: ${esc(identity())}</div>`+button('pg-clerk','Manage IronGate Account',true)+' '+button('pg-signout','Sign Out')+'<p id="pg-account-status" role="status"></p>';bind('pg-clerk',clerkProfile);bind('pg-signout',async()=>{try{await clerk().signOut({redirectUrl:'/'});location.replace('/')}catch{message($('pg-account-status'),'Unable to sign out.',true)}})}
 function appearance(){content().innerHTML=title('Appearance','Theme applies to this popup on this device.')+'<div class="pg-field"><label for="pg-theme">Color theme</label><select id="pg-theme"><option value="light">Light</option><option value="dark">Dark</option><option value="system">System</option></select></div>';$('pg-theme').value=theme();$('pg-theme').onchange=e=>{try{localStorage.setItem('pg-settings-theme',e.target.value)}catch{}applyTheme()}}
 async function organizations(){const n=++epoch,id=identity();content().innerHTML=title('Organizations','Create and manage organizations associated with your account.')+'<p role="status">Loading organizations…</p>';try{const data=await api('/v1/organizations');if(!validView(n,id))return;const list=data.organizations;if(!Array.isArray(list))throw Error('Invalid organization response.');content().innerHTML=title('Organizations','Create and manage organizations associated with your account.')+(list.length?'<div id="pg-list"></div>':`<div class="pg-empty">${icon('organizations')}<h3>No organizations yet</h3><p class="pg-help">Create an organization to manage your business and plugins.</p></div>`)+`<div class="pg-actions">${button('pg-create','+ Create an Organization')}</div>`;if(list.length)list.forEach(o=>{const card=document.createElement('div');card.className='pg-org';card.innerHTML=`<div class="pg-org-icon">${esc(o.display_name?.[0]?.toUpperCase()||'O')}</div><div class="pg-org-info"><strong>${esc(o.display_name)}</strong><br><small class="pg-help">${esc(o.team_size)} personnel declared</small><br><span class="pg-status">${esc(status(o.review_stage||o.status))}</span></div><button class="pg-button secondary" type="button">Manage</button>`;card.querySelector('button').onclick=()=>details(o);$('pg-list').append(card)});bind('pg-create',createForm)}catch(e){if(!validView(n,id))return;content().innerHTML=title('Organizations','Manage your PlugGate organizations.')+`<p class="pg-error" role="status">${esc(e.message)}</p>`+button('pg-retry','Retry',true);bind('pg-retry',organizations)}}
