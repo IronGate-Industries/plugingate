@@ -101,7 +101,7 @@
       <datalist id="plugin-apps"><option value="IronC"></option></datalist>
       <label for="plugin-description">Description</label>
       <textarea id="plugin-description" class="search" rows="4" maxlength="500" required></textarea>
-      <label for="plugin-logo">Logo (optional, PNG, JPEG or WebP, up to 128 KB)</label>
+      <label for="plugin-logo">Logo (optional, PNG, JPEG or WebP, up to 1 MB)</label>
       <input id="plugin-logo" type="file" accept="image/png,image/jpeg,image/webp">
       <div class="row"><button class="btn blue" type="submit">Submit for review</button><button id="cancel-publish" class="btn" type="button">Cancel</button></div>
       <p id="submission-status" role="status"></p>
@@ -379,8 +379,8 @@ function setupUpload() {
 
 async function readPluginLogo(file) {
   if (!file) return null;
-  if (file.size > 128 * 1024 || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
-    throw Error('Choose a PNG, JPEG, or WebP logo up to 128 KB.');
+  if (file.size > 1024 * 1024 || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+    throw Error('Choose a PNG, JPEG, or WebP logo up to 1 MB.');
   }
   return new Promise((resolve, reject) => {
     const reader = new FileReader();

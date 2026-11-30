@@ -1,10 +1,11 @@
 const ID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
-const MAX_LOGO_BYTES = 128 * 1024;
+const MAX_LOGO_BYTES = 1024 * 1024;
+const MAX_PUBLICATION_BODY = Math.ceil(MAX_LOGO_BYTES / 3) * 4 + 8 * 1024;
 
 export function validateLogo(value, fail) {
   if (value == null || value === '') return null;
   const match = typeof value === 'string' && value.match(/^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/);
-  if (!match || match[2].length > Math.ceil(MAX_LOGO_BYTES / 3) * 4) fail(400, 'Choose a PNG, JPEG, or WebP logo up to 128 KB.');
+  if (!match || match[2].length > Math.ceil(MAX_LOGO_BYTES / 3) * 4) fail(400, 'Choose a PNG, JPEG, or WebP logo up to 1 MB.');
   let bytes;
   try {
     bytes = atob(match[2]);
@@ -40,7 +41,7 @@ export async function publishPlugin(req, env, uid, { checkRepositoryModeration, 
     return json(req, { submissions: results, entry_path: entry?.path ?? null });
   }
 
-  const input = req.body ? await body(req, 190 * 1024) : {};
+  const input = req.body ? await body(req, MAX_PUBLICATION_BODY) : {};
   const name = input.name === undefined ? null : typeof input.name === 'string' ? input.name.trim() : '';
   const description = input.description === undefined ? null : typeof input.description === 'string' ? input.description.trim() : '';
   if (name !== null && (!name || name.length > 100)) fail(400, 'Enter a plugin name up to 100 characters.');
@@ -64,14 +65,14 @@ export async function publishPlugin(req, env, uid, { checkRepositoryModeration, 
 
   let submission;
   try {
-    submission = await db.prepare(`
+    const insert = db.prepare(`
       INSERT INTO pg_plugin_submissions
-        (id, repository_id, name, description, language, entry_path, source_json, created_at, logo_data, jar_key, intended_app)
+        (id, repository_id, name, description, language, entry_path, source_json, created_at, jar_key, intended_app)
       SELECT ?, r.id, COALESCE(?, r.name), COALESCE(?, r.description),
         CASE WHEN ? IS NULL THEN r.language ELSE 'Java' END,
         CASE WHEN ? IS NULL THEN p.path ELSE ? END,
         (SELECT json_group_array(json_object('path', f.path, 'content', f.content))
-         FROM pg_repository_files f WHERE f.repository_id = r.id), ?, ?, ?, ?
+         FROM pg_repository_files f WHERE f.repository_id = r.id), ?, ?, ?
       FROM pg_repositories r
       LEFT JOIN pg_repository_entry_paths p ON p.language = r.language
       LEFT JOIN pg_repository_files e ON e.repository_id = r.id AND e.path = p.path
@@ -82,7 +83,20 @@ export async function publishPlugin(req, env, uid, { checkRepositoryModeration, 
       ON CONFLICT(repository_id) WHERE status = 'under_review' DO NOTHING
       RETURNING id, status, entry_path, created_at, intended_app
     `).bind(submissionId, name, description, snapshotKey, snapshotKey, jar?.customMetadata?.name || 'package.jar',
-      new Date().toISOString(), logo, snapshotKey, intendedApp, id, uid, snapshotKey).first();
+      new Date().toISOString(), snapshotKey, intendedApp, id, uid, snapshotKey);
+    if (logo) {
+      // Keep logos separate from source snapshots so each row fits within D1's row limit.
+      const [result] = await db.batch([
+        insert,
+        db.prepare(`
+          INSERT INTO pg_plugin_submission_logos (submission_id, logo_data)
+          SELECT id, ? FROM pg_plugin_submissions WHERE id = ?
+        `).bind(logo, submissionId)
+      ]);
+      submission = result.results[0];
+    } else {
+      submission = await insert.first();
+    }
   } catch (error) {
     if (snapshotKey) await env.DOCUMENTS.delete(snapshotKey).catch(() => console.warn('Could not clean up plugin package.'));
     throw error;
