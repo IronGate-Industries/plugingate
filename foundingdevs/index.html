@@ -982,11 +982,7 @@
                     Become one of the first developers to
                     publish a plugin on PlugGate.
 
-                    Publish an eligible plugin before or
-                    on the official launch day of the
-                    PlugGate Plugin Marketplace and earn
-                    the exclusive Founding Developer
-                    designation.
+                    Submit a plugin by July 1, 2027 Eastern Time to earn the Founding Developer badge once it is approved.
 
                 </p>
 
@@ -1126,14 +1122,7 @@
 
                 <p>
 
-                    Developers who successfully publish
-                    a qualifying plugin before or on
-                    launch day will receive the Founding
-                    Developer designation.
-
-                    Once launch day concludes, the opportunity
-                    to earn this designation will permanently
-                    close.
+                    Developers can earn the badge with an approved plugin submitted on July 1, 2027 or earlier.
 
                 </p>
 
@@ -1317,10 +1306,7 @@
 
                     <p>
 
-                        Receive recognition that cannot
-                        be earned through plugin publication
-                        after the official marketplace
-                        launch day has concluded.
+                        Receive recognition for submitting a plugin before the marketplace opens.
 
                     </p>
 
@@ -1352,11 +1338,10 @@
 
                 <p>
 
-                    Founding Developer status is available
-                    to developers who successfully publish
-                    at least one qualifying plugin before
-                    or on the official launch day of the
-                    PlugGate Plugin Marketplace.
+                    Submit a plugin for review by the end of July 1, 2027
+                    Eastern Time to earn the Founding Developer badge.
+                    The badge appears once the plugin is approved, even
+                    if approval comes after July 1.
 
                 </p>
 
@@ -1454,12 +1439,7 @@
 
                         <p>
 
-                            Publish an approved plugin before
-                            or on the official marketplace
-                            launch day.
-
-                            Plugins published after launch
-                            day do not qualify.
+                            Submit a plugin by July 1, 2027 Eastern Time. The badge is awarded after approval.
 
                         </p>
 
@@ -1597,8 +1577,7 @@
 
                     <p>
 
-                        Submit your plugin before or on
-                        launch day.
+                        Submit your plugin by July 1, 2027 Eastern Time.
 
                         Approved pre-launch plugins will
                         be scheduled for public release
@@ -1714,9 +1693,7 @@
                         and approved pre-launch plugins
                         become available.
 
-                        Developers may continue to qualify
-                        by publishing eligible plugins
-                        throughout launch day.
+                        Submissions received by the July 1 deadline can earn the badge after review.
 
                     </p>
 
@@ -1740,9 +1717,7 @@
 
                         Normal plugin publishing continues.
 
-                        However, new publications no longer
-                        qualify for the Founding Developer
-                        designation after the launch deadline.
+                        The Founding Developer submission window closes at the end of July 1, 2027 Eastern Time.
 
                     </p>
 
@@ -1796,11 +1771,9 @@
 
                     <div class="faq-answer">
 
-                        A Founding Developer is a developer
-                        who successfully publishes at least
-                        one eligible plugin before or on
-                        the official launch day of the
-                        PlugGate Plugin Marketplace.
+                        A Founding Developer is a developer with at least one
+                        approved plugin submitted by the end of July 1, 2027
+                        Eastern Time.
 
                         The designation recognizes developers
                         who contributed to the initial
@@ -1856,19 +1829,13 @@
                 <details>
 
                     <summary>
-                        Can I qualify on launch day?
+                        Can I qualify with a July 1 submission?
                     </summary>
 
                     <div class="faq-answer">
 
-                        Yes. Developers who successfully
-                        publish an eligible plugin on
-                        the official marketplace launch
-                        day may qualify for the Founding
-                        Developer designation.
-
-                        The opportunity closes at the
-                        official launch deadline.
+                        Yes. Submit your plugin before midnight Eastern Time
+                        at the end of July 1. Your plugin can be approved later.
 
                     </div>
 
@@ -1877,7 +1844,7 @@
                 <details>
 
                     <summary>
-                        What happens if I publish after launch day?
+                        What happens if I submit after July 1?
                     </summary>
 
                     <div class="faq-answer">
@@ -1886,9 +1853,8 @@
                         plugins and participate in the
                         PlugGate developer ecosystem.
 
-                        However, plugin publication after
-                        the launch deadline will not qualify
-                        for the Founding Developer designation.
+                        Submissions starting July 2, 2027 Eastern Time fall outside
+                        the Founding Developer eligibility window.
 
                     </div>
 
@@ -2102,10 +2068,7 @@
 
                     <p>
 
-                        Publish an eligible plugin before
-                        or on the official launch day and
-                        become part of PlugGate's founding
-                        developer community.
+                        Submit a plugin by July 1, 2027 Eastern Time and become part of PlugGate's founding developer community once your plugin is approved.
 
                         Build something that becomes part
                         of the platform's history.
@@ -2175,9 +2138,7 @@
     <p class="dialog-description"
        id="publishing-description">
 
-        Publish a qualifying plugin before or on
-        launch day to earn the Founding Developer
-        designation.
+        Submit a plugin by July 1, 2027 Eastern Time to earn the Founding Developer badge once it is approved.
 
     </p>
 
@@ -2246,12 +2207,12 @@
         // This only controls the website interface.
         // Actual permissions must be enforced server-side.
 
-        PUBLISHING_OPEN: false,
+        PUBLISHING_OPEN: true,
 
         // Plugin publishing page.
 
         PUBLISHING_URL:
-            "/plugins/publish/",
+            "/repo/",
 
         // IronGate account sign-in page.
 
@@ -2431,17 +2392,12 @@
             description.textContent =
                 "You are currently signed in as " +
                 name +
-                ". Publish an eligible plugin before " +
-                "or on launch day to earn the Founding " +
-                "Developer designation.";
+                ". Submit your plugin by July 1, 2027 Eastern Time.";
 
         } else {
 
             description.textContent =
-                "Publish a qualifying plugin before " +
-                "or on the official marketplace launch " +
-                "day to earn the exclusive Founding " +
-                "Developer designation.";
+                "Submit a plugin by July 1, 2027 Eastern Time to qualify once approved.";
 
         }
 
@@ -2451,10 +2407,7 @@
 
                 status.textContent =
                     "Plugin publishing is available. " +
-                    "Continue to submit your plugin. " +
-                    "Founding Developer eligibility is " +
-                    "determined by successful publication " +
-                    "within the official launch deadline.";
+                    "Open your repositories and submit a plugin for review by July 1, 2027 Eastern Time.";
 
                 continueButton.textContent =
                     "Publish a plugin";

@@ -65,7 +65,7 @@
           <button id="upload-jar" class="btn" type="submit">Upload JAR</button>
         </form>
       </section>
-      <section><h3>Contributors</h3><p><strong id="workspace-owner"></strong> <span class="tag">Owner</span></p></section>
+      <section><h3>Contributors</h3><p><strong id="workspace-owner"></strong> <span class="tag">Owner</span> <a id="founding-developer" class="tag" href="/foundingdevs/" hidden>Founding Developer</a></p></section>
       <section><h3>Main language</h3><p id="workspace-language"></p></section>
     </aside>
   </div>
@@ -795,6 +795,9 @@ window.addEventListener('load', async () => {
     const data = await repositoryRequest('GET');
     if (!Array.isArray(data.repositories)) throw Error('Invalid repository data.');
     repositories = data.repositories;
+    repositoryRequest('GET', undefined, new URL('founding-developer', REPOSITORY_API))
+      .then(status => { $('founding-developer').hidden = status.foundingDeveloper !== true; })
+      .catch(() => { $('founding-developer').hidden = true; });
     $('search').disabled = false;
     $('search').oninput = render;
     const languages = Array.isArray(data.languages) ? data.languages.filter(cleanLanguage) : [];
