@@ -2,7 +2,6 @@ const api = new URL('https://plugingate-api.byronvareladiaz.workers.dev/v1/profi
 const params = new URLSearchParams(location.search);
 const status = document.getElementById('status');
 const result = document.getElementById('result');
-const query = document.getElementById('username-query');
 
 function element(tag, text) {
   const node = document.createElement(tag);
@@ -29,33 +28,24 @@ function showProfile(profile) {
   document.title = '@' + profile.username + ' | PlugGate';
 }
 
-function showSearch(profiles) {
-  const list = document.createElement('ul');
-  for (const { username } of profiles) {
-    const item = document.createElement('li');
-    const link = element('a', '@' + username);
-    link.href = '/people/?username=' + encodeURIComponent(username);
-    item.append(link);
-    list.append(item);
-  }
-  result.append(list);
-  status.textContent = profiles.length ? 'Search results' : 'No matching public profiles.';
-}
-
+const accountNumber = location.pathname.match(/^\/people\/([1-9][0-9]*)\/?$/)?.[1];
 const username = params.get('username');
-const search = params.get('q');
-query.value = search ?? '';
-if (username !== null || search) {
+if (accountNumber || username !== null) {
   status.textContent = 'Loading…';
-  api.searchParams.set(username !== null ? 'username' : 'q', username ?? search);
+  api.searchParams.set(accountNumber ? 'accountNumber' : 'username', accountNumber ?? username);
   try {
     const response = await fetch(api, { credentials: 'omit', cache: 'no-store' });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || 'Unable to load profiles.');
     status.textContent = '';
-    if (username !== null) showProfile(data.profile);
-    else showSearch(data.profiles);
+    showProfile(data.profile);
+    if (!accountNumber && data.profile.accountNumber) {
+      history.replaceState(null, '', '/people/' + encodeURIComponent(data.profile.accountNumber));
+    }
   } catch (error) {
     status.textContent = error.message || 'Unable to load profiles.';
   }
+}
+else {
+  location.replace('/repo/');
 }

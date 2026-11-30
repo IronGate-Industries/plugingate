@@ -54,7 +54,9 @@ async function publicDirectorySettings() {
     form.elements.publicEmail.value = profile?.publicEmail ?? '';
     publish.textContent = profile ? 'Save public profile' : 'Publish profile';
     link.hidden = remove.hidden = !profile;
-    if (profile) link.href = '/people/?username=' + encodeURIComponent(profile.username);
+    if (profile) link.href = profile.accountNumber
+          ? '/people/' + encodeURIComponent(profile.accountNumber)
+          : '/people/?username=' + encodeURIComponent(profile.username);
   }
 
   try {

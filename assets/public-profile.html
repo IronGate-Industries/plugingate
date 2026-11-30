@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>People | PlugGate</title>
+  <title>Profile | PlugGate</title>
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; color: #111827; background: #f8fafc; font: 16px/1.5 system-ui, sans-serif; }
@@ -15,32 +15,21 @@
     nav .brand { color: #111827; font-weight: 750; }
     main { padding: 2rem 0; }
     h1 { margin-top: 0; }
-    form { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: .5rem 1.25rem; }
-    input, button { font: inherit; border-radius: .5rem; padding: .65rem .8rem; }
-    input { flex: 1 1 12rem; min-width: 0; border: 1px solid #94a3b8; }
-    button { color: white; background: #1d4ed8; border: 1px solid #1d4ed8; cursor: pointer; }
-    article, li { background: white; border: 1px solid #e2e8f0; border-radius: .75rem; padding: 1rem; overflow-wrap: anywhere; }
+    article { background: white; border: 1px solid #e2e8f0; border-radius: .75rem; padding: 1rem; overflow-wrap: anywhere; }
     article { padding: 1.5rem; }
     article h2 { margin-top: 0; }
-    ul { padding: 0; list-style: none; display: grid; gap: .5rem; }
     .badge { display: inline-block; padding: .25rem .65rem; border-radius: 1rem; color: #713f12; background: #fef3c7; }
   </style>
-  <script type="module" src="./profiles.js"></script>
+  <script type="module" src="/assets/public-profile.js"></script>
 </head>
 <body>
   <header><nav aria-label="PlugGate">
     <a class="brand" href="/">PlugGate</a>
     <a href="/plugins/">Plugins</a>
     <a href="/repo/">Repositories</a>
-    <a href="/people/" aria-current="page">People</a>
   </nav></header>
   <main>
-    <h1>People</h1>
-    <label for="username-query">Search by username</label>
-    <form id="people-search" action="/people/">
-      <input id="username-query" name="q" type="search" maxlength="32" required>
-      <button type="submit">Search</button>
-    </form>
+    <h1>Public profile</h1>
     <p id="status" role="status"></p>
     <div id="result"></div>
     <p><a href="/repo/">Open your repository dashboard</a> to manage your public profile in Account Settings.</p>

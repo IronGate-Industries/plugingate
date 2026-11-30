@@ -10,27 +10,36 @@ export async function handlePublicProfiles(req, env, { authenticate, json, fail 
 
   if (url.pathname === '/v1/profiles' && req.method === 'GET') {
     const username = url.searchParams.get('username');
+    const number = url.searchParams.get('accountNumber');
+    if (number !== null) {
+      const accountNumber = Number(number);
+      if (!/^[1-9][0-9]*$/.test(number) || !Number.isSafeInteger(accountNumber)) fail(400, 'Invalid account number.');
+      const userId = await env.IRONC_AUTH.publicProfileAccountUser(accountNumber);
+      const row = userId ? await db.prepare(
+        'SELECT user_id, username, public_email FROM pg_public_profiles WHERE user_id = ?'
+      ).bind(userId).first() : null;
+      return publicProfile(req, db, row, accountNumber, { json, fail });
+    }
     if (username !== null) {
       const handle = username.toLowerCase();
       if (!USERNAME.test(handle)) fail(400, 'Invalid username.');
       const row = await db.prepare(
         'SELECT user_id, username, public_email FROM pg_public_profiles WHERE username = ?'
       ).bind(handle).first();
-      if (!row) fail(404, 'Profile unavailable.');
-      return json(req, { profile: {
-        username: row.username,
-        publicEmail: row.public_email,
-        badges: await isFoundingDeveloper(db, row.user_id) ? ['Founding Developer'] : []
-      } });
+      const numbers = row ? await resolveNumbers(env, [row.user_id]) : {};
+      return publicProfile(req, db, row, numbers[row?.user_id], { json, fail });
     }
 
     const query = (url.searchParams.get('q') || '').trim().toLowerCase();
     if (!query) return json(req, { profiles: [] });
     if (!SEARCH.test(query)) fail(400, 'Search by username.');
     const { results } = await db.prepare(
-      'SELECT username FROM pg_public_profiles WHERE username GLOB ? ORDER BY username LIMIT 20'
+      'SELECT user_id, username FROM pg_public_profiles WHERE username GLOB ? ORDER BY username LIMIT 20'
     ).bind(query + '*').all();
-    return json(req, { profiles: results });
+    const numbers = await resolveNumbers(env, results.map(row => row.user_id));
+    return json(req, { profiles: results.map(row => ({
+      username: row.username, accountNumber: numbers[row.user_id]
+    })) });
   }
 
   if (url.pathname !== '/v1/profile-settings') fail(405, 'Method not allowed.');
@@ -39,7 +48,8 @@ export async function handlePublicProfiles(req, env, { authenticate, json, fail 
     const row = await db.prepare(
       'SELECT username, public_email AS publicEmail FROM pg_public_profiles WHERE user_id = ?'
     ).bind(userId).first();
-    return json(req, { profile: row });
+    const numbers = row ? await resolveNumbers(env, [userId]) : {};
+    return json(req, { profile: row ? { ...row, accountNumber: numbers[userId] } : null });
   }
   if (req.method === 'DELETE') {
     await db.prepare('DELETE FROM pg_public_profiles WHERE user_id = ?').bind(userId).run();
@@ -60,5 +70,26 @@ export async function handlePublicProfiles(req, env, { authenticate, json, fail 
     if (String(error).includes('UNIQUE constraint failed: pg_public_profiles.username')) fail(409, 'That username is already in use.');
     throw error;
   }
-  return json(req, { profile: { username, publicEmail: publicEmail || null } });
+  const numbers = await resolveNumbers(env, [userId]);
+  return json(req, { profile: { username, publicEmail: publicEmail || null, accountNumber: numbers[userId] } });
+}
+
+async function resolveNumbers(env, userIds) {
+  if (!userIds.length) return {};
+  try {
+    return await env.IRONC_AUTH.publicProfileAccountNumbers(userIds);
+  } catch {
+    // Username links remain usable during an account-directory outage.
+    return {};
+  }
+}
+
+async function publicProfile(req, db, row, accountNumber, { json, fail }) {
+  if (!row) fail(404, 'Profile unavailable.');
+  return json(req, { profile: {
+    username: row.username,
+    publicEmail: row.public_email,
+    accountNumber,
+    badges: await isFoundingDeveloper(db, row.user_id) ? ['Founding Developer'] : []
+  } });
 }
