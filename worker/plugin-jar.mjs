@@ -32,17 +32,26 @@ export function hasJarManifest(bytes) {
 }
 
 export async function handlePluginJar(req, env, uid, { checkRepositoryModeration, fail, json }) {
-  if (!['GET', 'POST'].includes(req.method)) fail(405, 'Method not allowed.');
+  if (!['GET', 'POST', 'DELETE'].includes(req.method)) fail(405, 'Method not allowed.');
   const params = new URL(req.url).searchParams;
   const id = params.get('repositoryId');
   if (!id || !ID.test(id)) fail(400, 'Invalid repository ID.');
   if (!env.DB || !env.DOCUMENTS) fail(503, 'Package storage unavailable.');
-  const writing = req.method === 'POST';
+  const writing = req.method !== 'GET';
   await checkRepositoryModeration(env.DB, id, uid, writing);
   const key = 'plugin-jars/v1/' + id.toLowerCase() + '/package.jar';
-  if (!writing) {
+  if (req.method !== 'POST') {
     const stored = await env.DOCUMENTS.head(key);
-    return json(req, { package: stored ? { name: stored.customMetadata.name, size: stored.size } : null });
+    const exists = Boolean(stored?.size);
+    if (!writing) {
+      return json(req, { package: exists ? { name: stored.customMetadata.name, size: stored.size, etag: stored.etag } : null });
+    }
+    if (!exists || stored.etag !== params.get('etag')) fail(409, 'The JAR changed or was removed. Reopen it first.');
+    // R2 deletes are unconditional. Replace with an empty object only if the displayed JAR still matches.
+    await checkRepositoryModeration(env.DB, id, uid, true);
+    const removed = await env.DOCUMENTS.put(key, new Uint8Array(0), { onlyIf: { etagMatches: stored.etag } });
+    if (!removed) fail(409, 'The JAR changed. Reopen it before deleting.');
+    return json(req, { package: null });
   }
 
   const name = params.get('name') ?? '';

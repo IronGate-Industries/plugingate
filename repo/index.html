@@ -67,10 +67,19 @@
       <section><h3>Main language</h3><p id="workspace-language"></p></section>
     </aside>
   </div>
+  <dialog id="delete-dialog" class="card file-editor" aria-labelledby="delete-title">
+    <h2 id="delete-title">Delete repository file?</h2>
+    <p id="delete-target"></p>
+    <form method="dialog" class="row">
+      <button class="btn" value="cancel" autofocus>Cancel</button>
+      <button class="btn blue" value="delete">Delete</button>
+    </form>
+  </dialog>
   <dialog id="jar-dialog" class="card file-editor" aria-labelledby="jar-title">
     <h2 id="jar-title"></h2>
     <p id="jar-details" class="muted"></p>
-    <form method="dialog"><button class="btn">Close</button></form>
+    <form method="dialog" class="row"><button id="delete-jar" class="btn" type="button" hidden>Delete JAR</button><button class="btn">Close</button></form>
+    <p id="jar-message" role="status"></p>
   </dialog>
   <dialog id="upload-dialog" class="card file-editor" aria-labelledby="upload-title">
     <h2 id="upload-title">Upload new file</h2>
@@ -122,7 +131,7 @@
       <p><label for="file-content">Contents</label><textarea class="search" id="file-content" maxlength="12000" spellcheck="false"></textarea></p>
       <p id="commit-message-row" hidden><label for="file-commit-message">Commit message</label><input class="search" id="file-commit-message" maxlength="160"></p>
       <p id="default-file-commit" class="muted" hidden></p>
-      <div class="row"><button class="btn blue" id="save-file">Commit changes</button><button class="btn" id="rename-file" type="button" hidden>Rename or move…</button><button class="btn" id="download-ironc-location" type="button" hidden>Download for IronC at cursor</button><button class="btn" id="cancel-file" type="button">Cancel</button></div>
+      <div class="row"><button class="btn blue" id="save-file">Commit changes</button><button class="btn" id="delete-file" type="button" hidden>Delete file</button><button class="btn" id="rename-file" type="button" hidden>Rename or move…</button><button class="btn" id="download-ironc-location" type="button" hidden>Download for IronC at cursor</button><button class="btn" id="cancel-file" type="button">Cancel</button></div>
       <p id="file-message" role="status"></p>
     </form>
   </dialog>
@@ -225,6 +234,14 @@ function openFile(file, path = '') {
   $('file-content').readOnly = readOnly;
   $('save-file').hidden = readOnly;
   $('rename-file').hidden = !file || readOnly || file.path === entryPath;
+  const remove = $('delete-file');
+  remove.hidden = !file || readOnly || file.path === entryPath;
+  remove.onclick = () => confirmDeletion('file-dialog', file.path, $('file-message'), async () => {
+    await repositoryRequest('DELETE', { path: file.path, revision: file.revision ?? 0 }, filesUrl());
+    workspaceFiles = workspaceFiles.filter(item => item.path !== file.path);
+    renderFiles();
+    await loadWorkspaceFiles();
+  });
   $('download-ironc-location').hidden = !file;
   $('save-file').textContent = file ? 'Commit changes' : 'Create file';
   $('commit-message-row').hidden = !file || readOnly;
@@ -237,6 +254,28 @@ function openFile(file, path = '') {
   $('file-content').value = file ? file.content : '';
   $('file-message').textContent = '';
   $('file-dialog').showModal();
+}
+
+function confirmDeletion(sourceId, filename, status, remove) {
+  const dialog = $('delete-dialog');
+  $('delete-target').textContent = filename;
+  dialog.returnValue = '';
+  dialog.addEventListener('close', async () => {
+    if (dialog.returnValue !== 'delete') return;
+    const source = $(sourceId);
+    source.inert = true;
+    status.textContent = 'Deleting…';
+    try {
+      await remove();
+      source.close();
+      await loadPublishing();
+    } catch (error) {
+      status.textContent = error.message || 'Unable to delete the file.';
+    } finally {
+      source.inert = false;
+    }
+  }, { once: true });
+  dialog.showModal();
 }
 
 function jarUrl(repositoryId) {
@@ -261,6 +300,16 @@ async function loadJar(repo) {
 function openJar(jar) {
   $('jar-title').textContent = jar.name;
   $('jar-details').textContent = 'Java archive · ' + formatJarSize(jar);
+  $('jar-message').textContent = '';
+  const remove = $('delete-jar');
+  remove.hidden = Boolean(moderationLabels[openedRepository()?.moderation_status]);
+  remove.onclick = () => confirmDeletion('jar-dialog', jar.name, $('jar-message'), async () => {
+    const url = jarUrl(workspaceId);
+    url.searchParams.set('etag', jar.etag);
+    await repositoryRequest('DELETE', undefined, url);
+    workspaceJar = null;
+    renderFiles();
+  });
   $('jar-dialog').showModal();
 }
 

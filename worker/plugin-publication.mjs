@@ -48,7 +48,8 @@ export async function publishPlugin(req, env, uid, { checkRepositoryModeration, 
   const logo = validateLogo(input.logo, fail);
 
   const submissionId = crypto.randomUUID();
-  const jar = await env.DOCUMENTS?.get(jarPath);
+  const storedJar = await env.DOCUMENTS?.get(jarPath);
+  const jar = storedJar?.size ? storedJar : null;
   const snapshotKey = jar ? 'plugin-submissions/v1/' + submissionId + '/package.jar' : null;
   if (jar) {
     await env.DOCUMENTS.put(snapshotKey, await jar.arrayBuffer(), {
