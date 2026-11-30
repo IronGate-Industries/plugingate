@@ -41,9 +41,12 @@
     <div>
       <div id="workspace-code">
       <section class="card">
-        <div class="row spread"><h2>Files</h2><div class="row"><a class="btn" id="open-ironc-desktop" hidden>Open in IronC</a><button class="btn" id="download-ironc" type="button" hidden>Download for IronC</button><button class="btn blue" id="add-file" hidden>Add file</button></div></div>
+        <div class="row spread"><h2>Files</h2><div class="row"><a class="btn" id="open-ironc-desktop" hidden>Open in IronC</a><button class="btn" id="download-ironc" type="button" hidden>Download for IronC</button><details id="add-file" class="dev-menu" hidden><summary class="btn blue">New File</summary><div>
+          <button id="upload-new-file" class="btn" type="button">Upload new file</button>
+          <button id="create-new-file" class="btn" type="button">Create new file</button>
+        </div></details></div></div>
         <input class="search workspace-search" id="workspace-file-search" type="search" placeholder="Find a file by path" aria-label="Find a file by path" disabled>
-        <div id="workspace-files"></div>
+        <div id="workspace-files"></div><p id="jar-status" class="muted" role="status" hidden></p>
       </section>
       <section class="card">
         <div class="row spread"><h2>README</h2><button class="btn" id="edit-readme" hidden>Add README</button></div>
@@ -60,19 +63,33 @@
     <aside class="workspace-sidebar" aria-label="About this repository">
       <section><h2>About</h2><p id="workspace-description"></p><a href="#insights">File activity</a></section>
       <section><h3>Publishing</h3><p id="publish-status" class="muted" role="status"></p><div class="row"><button id="open-entry-file" class="btn" type="button" hidden>Open entry file</button><button id="publish-plugin" class="btn blue" type="button" hidden>Submit for review</button></div></section>
-      <section>
-        <h3>Packages</h3>
-        <p id="jar-status" class="muted" role="status">No JAR uploaded.</p>
-        <form id="jar-form" hidden>
-          <label for="jar-file">Java package (.jar, up to 20 MB)</label>
-          <input id="jar-file" type="file" accept=".jar,application/java-archive" required>
-          <button id="upload-jar" class="btn" type="submit">Upload JAR</button>
-        </form>
-      </section>
       <section><h3>Contributors</h3><p><strong id="workspace-owner"></strong><a id="workspace-owner-profile" hidden></a> <span class="tag">Owner</span> <a id="founding-developer" class="tag" href="/foundingdevs/" hidden>Founding Developer</a></p></section>
       <section><h3>Main language</h3><p id="workspace-language"></p></section>
     </aside>
   </div>
+  <dialog id="upload-dialog" class="card file-editor" aria-labelledby="upload-title">
+    <h2 id="upload-title">Upload new file</h2>
+    <form id="upload-form">
+      <p>Choose a UTF-8 text file (up to 12,000 characters) or a Java JAR (up to 20 MB). A new JAR replaces the repository’s current JAR.</p>
+      <label for="upload-file">File</label>
+      <input id="upload-file" type="file" required>
+      <div class="row"><button class="btn blue" type="submit">Upload file</button><button id="cancel-upload" class="btn" type="button">Cancel</button></div>
+      <p id="upload-status" role="status"></p>
+    </form>
+  </dialog>
+  <dialog id="publish-dialog" class="card file-editor" aria-labelledby="publish-title">
+    <h2 id="publish-title">Submit plugin for review</h2>
+    <form id="publish-form">
+      <label for="plugin-name">Plugin name</label>
+      <input id="plugin-name" class="search" maxlength="100" required>
+      <label for="plugin-description">Description</label>
+      <textarea id="plugin-description" class="search" rows="4" maxlength="500" required></textarea>
+      <label for="plugin-logo">Logo (optional, PNG, JPEG or WebP, up to 128 KB)</label>
+      <input id="plugin-logo" type="file" accept="image/png,image/jpeg,image/webp">
+      <div class="row"><button class="btn blue" type="submit">Submit for review</button><button id="cancel-publish" class="btn" type="button">Cancel</button></div>
+      <p id="submission-status" role="status"></p>
+    </form>
+  </dialog>
   <dialog id="history-dialog" class="card file-editor" aria-labelledby="history-title">
     <div class="row spread"><h2 id="history-title">Commit history</h2><button id="close-history" class="btn" type="button">Close</button></div>
     <p id="history-status" role="status"></p>
@@ -230,70 +247,125 @@ function describeJar(uploaded) {
 }
 
 async function loadJar(repo) {
-  const form = $('jar-form');
+  const { package: jar } = await repositoryRequest('GET', undefined, jarUrl(repo.id));
   const status = $('jar-status');
-  form.hidden = Boolean(moderationLabels[repo.moderation_status]);
-  if (form.hidden) {
-    status.textContent = 'JAR uploads are restricted.';
-    return;
-  }
-  if (form.dataset.loading === 'true') return;
-  try {
-    const data = await repositoryRequest('GET', undefined, jarUrl(repo.id));
-    if (openedRepository()?.id === repo.id && form.dataset.loading !== 'true') {
-      status.textContent = describeJar(data.package);
-    }
-  } catch (error) {
-    status.textContent = error.message;
-  }
+  status.hidden = !jar;
+  status.textContent = jar ? 'Java package: ' + describeJar(jar) : '';
+  return jar;
 }
 
-$('jar-form').addEventListener('submit', async event => {
-  event.preventDefault();
-  const repo = openedRepository();
-  const form = event.currentTarget;
-  const field = $('jar-file');
-  const button = $('upload-jar');
-  const status = $('jar-status');
-  const file = field.files[0];
-  if (!repo || !file || form.dataset.loading === 'true') return;
-  if (!/\.jar$/i.test(file.name) || file.size > 20 * 1024 * 1024) {
-    status.textContent = 'Choose a .jar file no larger than 20 MB.';
-    return;
+async function uploadJar(repo, file) {
+  if (file.size > 20 * 1024 * 1024) throw Error('Choose a .jar file no larger than 20 MB.');
+  const session = Clerk.session;
+  const token = await session?.getToken();
+  if (!token || Clerk.session?.id !== session.id) throw Error('Sign in again.');
+  const url = jarUrl(repo.id);
+  url.searchParams.set('name', file.name);
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/java-archive' },
+    body: file,
+    redirect: 'error',
+    cache: 'no-store'
+  });
+  if (Clerk.session?.id !== session.id) throw Error('Sign in again.');
+  const data = await response.json();
+  if (!response.ok) throw Error(data.error || 'Unable to upload JAR.');
+}
+
+function setupUpload() {
+  const dialog = $('upload-dialog');
+  const form = $('upload-form');
+  const field = $('upload-file');
+  const status = $('upload-status');
+  const cancel = $('cancel-upload');
+  const submit = form.querySelector('[type="submit"]');
+  $('upload-new-file').onclick = () => {
+    $('add-file').open = false;
+    form.reset();
+    status.textContent = '';
+    dialog.showModal();
+  };
+  cancel.onclick = () => dialog.close();
+  dialog.addEventListener('cancel', event => { if (submit.disabled) event.preventDefault(); });
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const repo = openedRepository();
+    const file = field.files[0];
+    if (!repo || !file || submit.disabled) return;
+    field.disabled = submit.disabled = cancel.disabled = true;
+    status.textContent = 'Uploading…';
+    try {
+      if (/\.jar$/i.test(file.name)) {
+        await uploadJar(repo, file);
+      } else {
+        if (file.size > 48000) throw Error('Choose a UTF-8 text file up to 12,000 characters or a JAR.');
+        const content = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+        if (content.length > 12000 || content.includes('\0')) throw Error('Choose a UTF-8 text file up to 12,000 characters or a JAR.');
+        await repositoryRequest('POST', { path: file.name, content }, filesUrl());
+        await loadWorkspaceFiles();
+      }
+      dialog.close();
+      await loadPublishing();
+    } catch (error) {
+      status.textContent = error.message || 'Unable to upload the file.';
+    } finally {
+      field.disabled = submit.disabled = cancel.disabled = false;
+    }
+  };
+}
+
+async function readPluginLogo(file) {
+  if (!file) return null;
+  if (file.size > 128 * 1024 || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+    throw Error('Choose a PNG, JPEG, or WebP logo up to 128 KB.');
   }
-  form.dataset.loading = 'true';
-  field.disabled = button.disabled = true;
-  status.textContent = 'Uploading JAR…';
-  try {
-    const session = Clerk.session;
-    const token = await session?.getToken();
-    if (!token || Clerk.session?.id !== session.id) throw Error('Sign in again.');
-    const url = jarUrl(repo.id);
-    url.searchParams.set('name', file.name);
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/java-archive' },
-      body: file,
-      redirect: 'error',
-      cache: 'no-store'
-    });
-    if (Clerk.session?.id !== session.id) throw Error('Sign in again.');
-    const data = await response.json();
-    if (!response.ok) throw Error(data.error || 'Unable to upload JAR.');
-    field.value = '';
-    status.textContent = 'Uploaded ' + describeJar(data.package);
-  } catch (error) {
-    status.textContent = error.message || 'Unable to upload JAR.';
-  } finally {
-    delete form.dataset.loading;
-    field.disabled = button.disabled = false;
-  }
-});
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(Error('Unable to read the logo.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function openPublishing(repo, url) {
+  const dialog = $('publish-dialog');
+  const form = $('publish-form');
+  const cancel = $('cancel-publish');
+  const submit = form.querySelector('[type="submit"]');
+  const status = $('submission-status');
+  $('plugin-name').value = repo.name;
+  $('plugin-description').value = repo.description || '';
+  $('plugin-logo').value = '';
+  status.textContent = '';
+  cancel.onclick = () => dialog.close();
+  dialog.oncancel = event => { if (submit.disabled) event.preventDefault(); };
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (submit.disabled) return;
+    submit.disabled = cancel.disabled = true;
+    status.textContent = 'Submitting for review…';
+    try {
+      const payload = {
+        name: $('plugin-name').value,
+        description: $('plugin-description').value,
+        logo: await readPluginLogo($('plugin-logo').files[0])
+      };
+      await repositoryRequest('POST', payload, url);
+      dialog.close();
+      await loadPublishing();
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      submit.disabled = cancel.disabled = false;
+    }
+  };
+  dialog.showModal();
+}
 
 let entryPath = null;
 async function loadPublishing() {
   const repo = openedRepository();
-  void loadJar(repo);
   const status = $('publish-status');
   const button = $('publish-plugin');
   if (moderationLabels[repo.moderation_status]) {
@@ -302,7 +374,10 @@ async function loadPublishing() {
   }
   const url = new URL('plugin-submissions?repositoryId=' + encodeURIComponent(repo.id), REPOSITORY_API);
   try {
-    const data = await repositoryRequest('GET', undefined, url);
+    const [data, jar] = await Promise.all([
+      repositoryRequest('GET', undefined, url),
+      loadJar(repo).catch(() => null)
+    ]);
     entryPath = data.entry_path;
     renderFiles();
     const latest = data.submissions[0];
@@ -310,28 +385,20 @@ async function loadPublishing() {
     const message = latest ? 'Latest submission: ' + ({under_review:'Under review',approved:'Approved',rejected:'Rejected'}[latest.status]) + '.' : '';
     const supported = Boolean(entryPath && repo.language !== 'Other');
     const entry = workspaceFiles.find(file => file.path === entryPath);
-    const ready = supported && Boolean(entry?.content.trim());
+    const ready = Boolean(jar) || (supported && Boolean(entry?.content.trim()));
     const entryButton = $('open-entry-file');
     entryButton.hidden = !supported;
     entryButton.textContent = 'Open ' + entryPath;
     entryButton.onclick = () => openFile(entry, entryPath);
-    const requirement = !supported ? 'Choose a supported main language in Settings.'
+    const requirement = jar ? 'Ready to submit ' + jar.name + '.'
+      : !supported ? 'Choose a supported main language or upload a JAR.'
       : !entry ? 'Create and save the root entry file ' + entryPath + '.'
       : !ready ? entryPath + ' exists, but its saved contents are empty. Add code and commit the change.'
       : 'Ready to submit.';
     status.textContent = pending ? message : [message, requirement].filter(Boolean).join(' ');
-    button.hidden = !supported;
+    button.hidden = false;
     button.disabled = !ready || pending;
-    button.onclick = async () => {
-      button.disabled = true;
-      try {
-        await repositoryRequest('POST', {}, url);
-        await loadPublishing();
-      } catch (error) {
-        status.textContent = error.message;
-        button.disabled = false;
-      }
-    };
+    button.onclick = () => openPublishing(repo, url);
   } catch (error) {
     status.textContent = error.message;
   }
@@ -619,7 +686,11 @@ async function downloadIronC(button, open, status, expectedContent) {
 function setupFileEditor() {
   const submit = $('save-file');
   const cancel = $('cancel-file');
-  $('add-file').onclick = () => openFile();
+  $('create-new-file').onclick = () => {
+    $('add-file').open = false;
+    openFile();
+  };
+  setupUpload();
   $('download-ironc').onclick = () => downloadIronC($('download-ironc'), null, $('workspace-status'));
   $('download-ironc-location').onclick = () => {
     if (!fileToEdit) return;

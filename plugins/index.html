@@ -59,6 +59,14 @@
           const details = document.createElement('p');
           name.textContent = plugin.name;
           details.textContent = [plugin.language, plugin.description].filter(Boolean).join(' · ');
+          if (plugin.logo_data && /^data:image\/(png|jpeg|webp);base64,/.test(plugin.logo_data)) {
+            const logo = document.createElement('img');
+            logo.src = plugin.logo_data;
+            logo.alt = '';
+            logo.width = logo.height = 64;
+            logo.style.objectFit = 'contain';
+            card.append(logo);
+          }
           card.append(name, details);
           list.append(card);
         }
