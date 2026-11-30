@@ -96,6 +96,9 @@
     <form id="publish-form">
       <label for="plugin-name">Plugin name</label>
       <input id="plugin-name" class="search" maxlength="100" required>
+      <label for="plugin-app">Intended app</label>
+      <input id="plugin-app" class="search" list="plugin-apps" maxlength="80" placeholder="e.g. IronC" required>
+      <datalist id="plugin-apps"><option value="IronC"></option></datalist>
       <label for="plugin-description">Description</label>
       <textarea id="plugin-description" class="search" rows="4" maxlength="500" required></textarea>
       <label for="plugin-logo">Logo (optional, PNG, JPEG or WebP, up to 128 KB)</label>
@@ -394,6 +397,7 @@ function openPublishing(repo, url) {
   const submit = form.querySelector('[type="submit"]');
   const status = $('submission-status');
   $('plugin-name').value = repo.name;
+  $('plugin-app').value = '';
   $('plugin-description').value = repo.description || '';
   $('plugin-logo').value = '';
   status.textContent = '';
@@ -408,6 +412,7 @@ function openPublishing(repo, url) {
       const payload = {
         name: $('plugin-name').value,
         description: $('plugin-description').value,
+        intendedApp: $('plugin-app').value,
         logo: await readPluginLogo($('plugin-logo').files[0])
       };
       await repositoryRequest('POST', payload, url);
@@ -443,7 +448,7 @@ async function loadPublishing() {
     renderFiles();
     const latest = data.submissions[0];
     const pending = latest?.status === 'under_review';
-    const message = latest ? 'Latest submission: ' + ({under_review:'Under review',approved:'Approved',rejected:'Rejected'}[latest.status]) + '.' : '';
+    const message = latest ? 'Latest submission: ' + ({under_review:'Under review',approved:'Approved',rejected:'Rejected'}[latest.status]) + ' · ' + latest.intended_app + '.' : '';
     const supported = Boolean(entryPath && repo.language !== 'Other');
     const entry = workspaceFiles.find(file => file.path === entryPath);
     const ready = Boolean(jar) || (supported && Boolean(entry?.content.trim()));

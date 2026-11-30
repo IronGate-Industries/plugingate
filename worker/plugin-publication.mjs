@@ -19,7 +19,7 @@ export function validateLogo(value, fail) {
   return value;
 }
 
-export async function publishPlugin(req, env, uid, { checkRepositoryModeration, fail, json, body }) {
+export async function publishPlugin(req, env, uid, { checkRepositoryModeration, fail, json, body, intendedApp: clientApp }) {
   const id = new URL(req.url).searchParams.get('repositoryId');
   if (!id || !ID.test(id)) fail(400, 'Invalid repository ID.');
   if (!['GET', 'POST'].includes(req.method)) fail(405, 'Method not allowed.');
@@ -30,7 +30,7 @@ export async function publishPlugin(req, env, uid, { checkRepositoryModeration, 
 
   if (!writing) {
     const { results } = await db.prepare(`
-      SELECT id, status, entry_path, created_at FROM pg_plugin_submissions
+      SELECT id, status, entry_path, created_at, intended_app FROM pg_plugin_submissions
       WHERE repository_id = ? ORDER BY created_at DESC, id DESC LIMIT 20
     `).bind(id).all();
     const entry = await db.prepare(`
@@ -45,6 +45,10 @@ export async function publishPlugin(req, env, uid, { checkRepositoryModeration, 
   const description = input.description === undefined ? null : typeof input.description === 'string' ? input.description.trim() : '';
   if (name !== null && (!name || name.length > 100)) fail(400, 'Enter a plugin name up to 100 characters.');
   if (description !== null && (!description || description.length > 500)) fail(400, 'Enter a plugin description up to 500 characters.');
+  const intendedApp = clientApp ?? (typeof input.intendedApp === 'string' ? input.intendedApp.trim() : '');
+  if (!intendedApp || intendedApp.length > 80 || /[\x00-\x1f\x7f]/.test(intendedApp)) {
+    fail(400, 'Specify the intended app in 80 characters or fewer.');
+  }
   const logo = validateLogo(input.logo, fail);
 
   const submissionId = crypto.randomUUID();
@@ -62,12 +66,12 @@ export async function publishPlugin(req, env, uid, { checkRepositoryModeration, 
   try {
     submission = await db.prepare(`
       INSERT INTO pg_plugin_submissions
-        (id, repository_id, name, description, language, entry_path, source_json, created_at, logo_data, jar_key)
+        (id, repository_id, name, description, language, entry_path, source_json, created_at, logo_data, jar_key, intended_app)
       SELECT ?, r.id, COALESCE(?, r.name), COALESCE(?, r.description),
         CASE WHEN ? IS NULL THEN r.language ELSE 'Java' END,
         CASE WHEN ? IS NULL THEN p.path ELSE ? END,
         (SELECT json_group_array(json_object('path', f.path, 'content', f.content))
-         FROM pg_repository_files f WHERE f.repository_id = r.id), ?, ?, ?
+         FROM pg_repository_files f WHERE f.repository_id = r.id), ?, ?, ?, ?
       FROM pg_repositories r
       LEFT JOIN pg_repository_entry_paths p ON p.language = r.language
       LEFT JOIN pg_repository_files e ON e.repository_id = r.id AND e.path = p.path
@@ -76,9 +80,9 @@ export async function publishPlugin(req, env, uid, { checkRepositoryModeration, 
         AND NOT EXISTS (SELECT 1 FROM pg_repository_current_moderation m
           WHERE m.repository_id = r.id AND m.status <> 'active')
       ON CONFLICT(repository_id) WHERE status = 'under_review' DO NOTHING
-      RETURNING id, status, entry_path, created_at
+      RETURNING id, status, entry_path, created_at, intended_app
     `).bind(submissionId, name, description, snapshotKey, snapshotKey, jar?.customMetadata?.name || 'package.jar',
-      new Date().toISOString(), logo, snapshotKey, id, uid, snapshotKey).first();
+      new Date().toISOString(), logo, snapshotKey, intendedApp, id, uid, snapshotKey).first();
   } catch (error) {
     if (snapshotKey) await env.DOCUMENTS.delete(snapshotKey).catch(() => console.warn('Could not clean up plugin package.'));
     throw error;
