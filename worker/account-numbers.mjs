@@ -17,16 +17,24 @@ export async function accountNumbers(env, userIds) {
   const numbers = await findNumbers(env.DB, userIds);
   if (userIds.every(id => Object.hasOwn(numbers, id))) return numbers;
 
+  const key = env.CLERK_SECRET_KEY;
+  if (typeof key !== 'string' || !/^sk_(live|test)_[A-Za-z0-9_-]+$/.test(key)) {
+    return numbers;
+  }
+
   // Allocate numbers for every account in signup order, including unpublished accounts.
   const limit = 100;
   for (let offset = 0; ; offset += limit) {
     const url = new URL('https://api.clerk.com/v1/users');
     url.search = new URLSearchParams({ order_by: '+created_at', limit, offset });
     const response = await fetch(url, {
-      headers: { Authorization: 'Bearer ' + env.CLERK_SECRET_KEY },
+      headers: { Authorization: 'Bearer ' + key },
       redirect: 'error'
     });
-    if (!response.ok) throw new Error('Clerk account list unavailable.');
+    if (!response.ok) {
+      console.warn('Clerk account list returned HTTP', response.status);
+      throw new Error('Clerk account list unavailable.');
+    }
     const users = await response.json();
     if (!Array.isArray(users) || users.some(user => !/^user_[a-zA-Z0-9]+$/.test(user.id))) {
       throw new Error('Unexpected Clerk account list.');

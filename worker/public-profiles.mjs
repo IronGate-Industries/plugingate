@@ -17,7 +17,7 @@ export async function handlePublicProfiles(req, env, { authenticate, json, fail 
       let userId = await env.IRONC_AUTH.publicProfileAccountUser(accountNumber);
       if (!userId && accountNumber === 1) {
         // Initialize the signup-order ledger if the first numbered URL is opened before any profile is published.
-        await env.IRONC_AUTH.publicProfileAccountNumbers(['']);
+        await resolveNumbers(env, ['']);
         userId = await env.IRONC_AUTH.publicProfileAccountUser(accountNumber);
       }
       const row = userId ? await db.prepare(
