@@ -88,7 +88,7 @@
       <p><label for="file-content">Contents</label><textarea class="search" id="file-content" maxlength="12000" spellcheck="false"></textarea></p>
       <p id="commit-message-row" hidden><label for="file-commit-message">Commit message</label><input class="search" id="file-commit-message" maxlength="160"></p>
       <p id="default-file-commit" class="muted" hidden></p>
-      <div class="row"><button class="btn blue" id="save-file">Commit changes</button><button class="btn" id="rename-file" type="button" hidden>Rename or move…</button><button class="btn" id="cancel-file" type="button">Cancel</button></div>
+      <div class="row"><button class="btn blue" id="save-file">Commit changes</button><button class="btn" id="rename-file" type="button" hidden>Rename or move…</button><button class="btn" id="download-ironc-location" type="button" hidden>Download for IronC at cursor</button><button class="btn" id="cancel-file" type="button">Cancel</button></div>
       <p id="file-message" role="status"></p>
     </form>
   </dialog>
@@ -190,6 +190,7 @@ function openFile(file, path = '') {
   $('file-content').readOnly = readOnly;
   $('save-file').hidden = readOnly;
   $('rename-file').hidden = !file || readOnly || file.path === entryPath;
+  $('download-ironc-location').hidden = !file;
   $('save-file').textContent = file ? 'Commit changes' : 'Create file';
   $('commit-message-row').hidden = !file || readOnly;
   $('file-commit-message').required = Boolean(file) && !readOnly;
@@ -494,35 +495,50 @@ async function renameOpenFile() {
   }
 }
 
+async function downloadIronC(button, open, status, expectedContent) {
+  const repo = openedRepository();
+  if (!repo) return;
+  button.disabled = true;
+  try {
+    const { files } = await repositoryRequest('GET', undefined, filesUrl());
+    if (open && !files.some(file => file.path === open.path && file.content === expectedContent)) {
+      throw Error('This file changed. Reopen it before downloading at the cursor.');
+    }
+    const snapshot = {
+      format: 'pluggate-project-v1',
+      name: repo.name,
+      files: files.map(({ path, content }) => ({ path, content })),
+      ...(open ? { open } : {})
+    };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(snapshot)], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = repo.name + '.pluggate';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (error) {
+    status.textContent = error.message || 'Unable to download the repository.';
+  } finally {
+    button.disabled = false;
+  }
+}
+
 function setupFileEditor() {
   const submit = $('save-file');
   const cancel = $('cancel-file');
   $('add-file').onclick = () => openFile();
-  $('download-ironc').onclick = async () => {
-    const repo = openedRepository();
-    if (!repo) return;
-    const button = $('download-ironc');
-    button.disabled = true;
-    try {
-      const { files } = await repositoryRequest('GET', undefined, filesUrl());
-      const snapshot = {
-        format: 'pluggate-project-v1',
-        name: repo.name,
-        files: files.map(({ path, content }) => ({ path, content }))
-      };
-      const url = URL.createObjectURL(new Blob([JSON.stringify(snapshot)], { type: 'application/json' }));
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = repo.name + '.pluggate';
-      document.body.append(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch (error) {
-      $('workspace-status').textContent = error.message || 'Unable to download the repository.';
-    } finally {
-      button.disabled = false;
+  $('download-ironc').onclick = () => downloadIronC($('download-ironc'), null, $('workspace-status'));
+  $('download-ironc-location').onclick = () => {
+    if (!fileToEdit) return;
+    const editor = $('file-content');
+    if (editor.value !== fileToEdit.content.replace(/\r\n?/g, '\n')) {
+      $('file-message').textContent = 'Commit the visible edits before downloading at the cursor.';
+      return;
     }
+    const line = editor.value.slice(0, editor.selectionStart).split('\n').length;
+    downloadIronC($('download-ironc-location'), { path: fileToEdit.path, line }, $('file-message'), fileToEdit.content);
   };
   $('file-path').addEventListener('input', updateDefaultFileCommit);
   $('rename-file').onclick = renameOpenFile;
