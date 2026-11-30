@@ -37,7 +37,7 @@
     <div>
       <div id="workspace-code">
       <section class="card">
-        <div class="row spread"><h2>Files</h2><div class="row"><button class="btn" id="download-ironc" type="button" hidden>Download for IronC</button><button class="btn blue" id="add-file" hidden>Add file</button></div></div>
+        <div class="row spread"><h2>Files</h2><div class="row"><a class="btn" id="open-ironc-desktop" hidden>Open in IronC</a><button class="btn" id="download-ironc" type="button" hidden>Download for IronC</button><button class="btn blue" id="add-file" hidden>Add file</button></div></div>
         <input class="search workspace-search" id="workspace-file-search" type="search" placeholder="Find a file by path" aria-label="Find a file by path" disabled>
         <div id="workspace-files"></div>
       </section>
@@ -294,6 +294,10 @@ async function loadWorkspaceFiles() {
     workspaceFilesLoaded = true;
     $('workspace-file-search').disabled = false;
     $('download-ironc').hidden = false;
+    if (/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(workspaceId)) {
+      $('open-ironc-desktop').href = 'ironc://repository/' + workspaceId.toLowerCase();
+      $('open-ironc-desktop').hidden = false;
+    }
     renderFiles();
     $('add-file').hidden = state === 'under_review';
     $('edit-readme').hidden = state === 'under_review';
@@ -427,8 +431,8 @@ async function showHistoryCommit(revision) {
     $('history-diff').textContent = diff ?? (commit.before === null ? commit.after
       : 'Before\n\n' + commit.before + '\n\nAfter\n\n' + commit.after);
     const current = workspaceFiles.find(file => file.path === commit.path);
-    restoreCandidate = current && !moderationLabels[openedRepository()?.moderation_status]
-      && current.content !== commit.after ? { commit, revision: current.revision ?? 0 } : null;
+    restoreCandidate = !commit.removed && !moderationLabels[openedRepository()?.moderation_status]
+      && (current == null || current.content !== commit.after) ? { commit, revision: current?.revision ?? null } : null;
     $('history-restore').hidden = !restoreCandidate;
     $('restore-message').value = 'Restore revision #' + commit.revision;
     $('history-detail').hidden = false;
@@ -452,7 +456,7 @@ function setupHistory() {
     submit.disabled = $('close-history').disabled = true;
     $('history-status').textContent = 'Restoring file…';
     try {
-      await repositoryRequest('PATCH', {
+      await repositoryRequest(revision === null ? 'POST' : 'PATCH', {
         path: commit.path, content: commit.after, revision, message: $('restore-message').value
       }, filesUrl());
       dialog.close();
