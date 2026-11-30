@@ -14,7 +14,12 @@ export async function handlePublicProfiles(req, env, { authenticate, json, fail 
     if (number !== null) {
       const accountNumber = Number(number);
       if (!/^[1-9][0-9]*$/.test(number) || !Number.isSafeInteger(accountNumber)) fail(400, 'Invalid account number.');
-      const userId = await env.IRONC_AUTH.publicProfileAccountUser(accountNumber);
+      let userId = await env.IRONC_AUTH.publicProfileAccountUser(accountNumber);
+      if (!userId && accountNumber === 1) {
+        // Initialize the signup-order ledger if the first numbered URL is opened before any profile is published.
+        await env.IRONC_AUTH.publicProfileAccountNumbers(['']);
+        userId = await env.IRONC_AUTH.publicProfileAccountUser(accountNumber);
+      }
       const row = userId ? await db.prepare(
         'SELECT user_id, username, public_email FROM pg_public_profiles WHERE user_id = ?'
       ).bind(userId).first() : null;
