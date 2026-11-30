@@ -66,8 +66,13 @@
     <p id="history-status" role="status"></p>
     <div id="history-list"></div>
     <button id="history-more" class="btn" type="button" hidden>Load older commits</button>
+    <p id="history-compare-status" class="muted" role="status" hidden></p>
     <section id="history-detail" hidden>
       <h3 id="history-details-title"></h3>
+      <div class="row">
+        <button id="history-baseline" class="btn" type="button">Use as comparison baseline</button>
+        <button id="history-compare" class="btn" type="button" hidden>Compare with baseline</button>
+      </div>
       <p id="history-diff-note" class="muted"></p>
       <pre id="history-diff" class="file-preview"></pre>
       <form id="history-restore" hidden>
@@ -83,7 +88,7 @@
       <p><label for="file-content">Contents</label><textarea class="search" id="file-content" maxlength="12000" spellcheck="false"></textarea></p>
       <p id="commit-message-row" hidden><label for="file-commit-message">Commit message</label><input class="search" id="file-commit-message" maxlength="160"></p>
       <p id="default-file-commit" class="muted" hidden></p>
-      <div class="row"><button class="btn blue" id="save-file">Commit changes</button><button class="btn" id="cancel-file" type="button">Cancel</button></div>
+      <div class="row"><button class="btn blue" id="save-file">Commit changes</button><button class="btn" id="rename-file" type="button" hidden>Rename or move…</button><button class="btn" id="cancel-file" type="button">Cancel</button></div>
       <p id="file-message" role="status"></p>
     </form>
   </dialog>
@@ -184,6 +189,7 @@ function openFile(file, path = '') {
   $('file-title').textContent = readOnly ? 'View file' : file ? 'Edit file' : 'Add file';
   $('file-content').readOnly = readOnly;
   $('save-file').hidden = readOnly;
+  $('rename-file').hidden = !file || readOnly || file.path === entryPath;
   $('save-file').textContent = file ? 'Commit changes' : 'Create file';
   $('commit-message-row').hidden = !file || readOnly;
   $('file-commit-message').required = Boolean(file) && !readOnly;
@@ -309,6 +315,7 @@ let historyCursor = null;
 let historyGeneration = 0;
 let historySelection = 0;
 let restoreCandidate = null;
+let historyBaseline = null;
 
 function historyUrl(query = {}) {
   const params = new URLSearchParams({ repositoryId: workspaceId, ...query });
@@ -321,6 +328,8 @@ function openHistory() {
   historySelection++;
   historyCursor = null;
   restoreCandidate = null;
+  historyBaseline = null;
+  $('history-compare-status').hidden = true;
   $('history-list').replaceChildren();
   $('history-detail').hidden = true;
   $('history-more').hidden = true;
@@ -341,7 +350,7 @@ async function loadHistoryPage() {
       const row = document.createElement('button');
       row.type = 'button';
       row.className = 'btn file-row';
-      row.textContent = '#' + commit.revision + ' · ' + commit.message + ' · ' + commit.path;
+      row.textContent = '#' + commit.revision + ' · ' + commit.message + ' · ' + (commit.previous_path ? commit.previous_path + ' → ' : '') + commit.path;
       row.onclick = () => showHistoryCommit(commit.revision);
       $('history-list').append(row);
     }
@@ -394,7 +403,23 @@ async function showHistoryCommit(revision) {
     if (selection !== historySelection) return;
     const diff = commit.before === null && commit.action !== 'create'
       ? null : fileDiff(commit.before ?? '', commit.after);
-    $('history-details-title').textContent = '#' + commit.revision + ' · ' + commit.path;
+    $('history-details-title').textContent = '#' + commit.revision + ' · ' + (commit.previous_path ? commit.previous_path + ' → ' : '') + commit.path;
+    $('history-baseline').onclick = () => {
+      historyBaseline = commit;
+      $('history-compare').hidden = true;
+      const note = $('history-compare-status');
+      note.hidden = false;
+      note.textContent = 'Baseline: #' + commit.revision + ' · ' + commit.path + '. Select another revision to compare.';
+    };
+    $('history-compare').hidden = !historyBaseline || historyBaseline.revision === commit.revision;
+    $('history-compare').onclick = () => {
+      if (!historyBaseline) return;
+      const comparison = fileDiff(historyBaseline.after, commit.after);
+      $('history-diff-note').textContent = 'Comparing #' + historyBaseline.revision + ' (' + historyBaseline.path
+        + ') with #' + commit.revision + ' (' + commit.path + ').';
+      $('history-diff').textContent = comparison ??
+        ('Baseline\n\n' + historyBaseline.after + '\n\nSelected revision\n\n' + commit.after);
+    };
     $('history-diff-note').textContent = diff === null
       ? (commit.before === null ? 'No earlier snapshot is available.' : 'Large diff. Showing both snapshots below.')
       : 'Removed lines start with −. Added lines start with +.';
@@ -440,6 +465,35 @@ function setupHistory() {
   };
 }
 
+async function renameOpenFile() {
+  const file = fileToEdit;
+  const button = $('rename-file');
+  if (!file || file.path === entryPath || button.disabled) return;
+  if ($('file-content').value !== file.content) {
+    $('file-message').textContent = 'Commit or discard the content edits before moving this file.';
+    return;
+  }
+  const path = window.prompt('Enter the new file path', file.path)?.trim();
+  if (!path || path === file.path) return;
+  const save = $('save-file');
+  const cancel = $('cancel-file');
+  button.disabled = save.disabled = cancel.disabled = true;
+  try {
+    const url = new URL('repository-file-rename?' + new URLSearchParams({repositoryId:workspaceId}), REPOSITORY_API);
+    await repositoryRequest('POST', {
+      from: file.path, to: path, revision: file.revision ?? 0,
+      message: ('Move ' + file.path + ' to ' + path).slice(0, 160)
+    }, url);
+    $('file-dialog').close();
+    await loadWorkspaceFiles();
+    await loadPublishing();
+  } catch (error) {
+    $('file-message').textContent = error.message;
+  } finally {
+    button.disabled = save.disabled = cancel.disabled = false;
+  }
+}
+
 function setupFileEditor() {
   const submit = $('save-file');
   const cancel = $('cancel-file');
@@ -471,6 +525,7 @@ function setupFileEditor() {
     }
   };
   $('file-path').addEventListener('input', updateDefaultFileCommit);
+  $('rename-file').onclick = renameOpenFile;
   cancel.onclick = () => $('file-dialog').close();
   $('file-dialog').addEventListener('cancel', event => { if (submit.disabled) event.preventDefault(); });
   $('file-form').onsubmit = async event => {
